@@ -4,6 +4,7 @@ import { UiSchema } from "@effect/ui"
 import { Schema } from "effect"
 import * as Keyboard from "../effect-ui-nitro/Keyboard"
 import * as NitroUi from "../effect-ui-nitro/NitroUi"
+import * as Color from "../effect-ui-nitro/Color"
 
 export const SignInMessage = UiSchema.TaggedEnum({
   UpdatedName: { text: Schema.String },
@@ -31,8 +32,8 @@ export const SignInModel = Schema.Struct({
 const fieldLayout = { marginTop: 12, paddingHorizontal: 14, borderWidth: 1 } as const
 const fieldStyle = (focused: boolean) => ({
   cornerRadius: 10,
-  background: "#f2f2f7",
-  borderColor: focused ? "#007aff" : "#d1d1d6"
+  background: Color.system.secondaryBackground,
+  borderColor: focused ? Color.system.blue : Color.system.separator
 })
 
 export const SignIn = NitroUi.component({
@@ -67,12 +68,12 @@ export const SignIn = NitroUi.component({
       .layout({ flex: 1, paddingTop: 80, paddingHorizontal: 24, paddingBottom: 24 + model.keyboardInset })
       .children(
         h.text.typography({ fontSize: 28, fontWeight: "bold" }).children("Sign in"),
-        h.text.typography({ fontSize: 15, color: "#666666" }).children(
+        h.text.typography({ fontSize: 15, color: Color.system.secondaryLabel }).children(
           model.submitted === null
             ? "Nothing submitted yet."
             : `Submitted: ${model.submitted.name} / ${model.submitted.password}`
         ),
-        h.text.typography({ fontSize: 13, color: "#8e8e93" }).children(
+        h.text.typography({ fontSize: 13, color: Color.system.secondaryLabel }).children(
           `Focused: ${model.focused} · keyboard inset: ${Math.round(model.keyboardInset)}`
         ),
         // The form sits at the bottom, where the keyboard would cover it
@@ -105,7 +106,7 @@ export const SignIn = NitroUi.component({
           .on("submit", SignInMessage.SubmittedPassword()),
         h.view
           .layout({ marginTop: 16, paddingVertical: 14, alignItems: "center" })
-          .style({ cornerRadius: 12, background: "#007aff" })
+          .style({ cornerRadius: 12, background: Color.system.blue })
           .on("press", SignInMessage.ClickedSignIn())
           .children(h.text.typography({ fontSize: 17, fontWeight: "semibold", color: "#ffffff" }).children("Sign in"))
       )

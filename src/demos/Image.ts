@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import type { ImageSource, PixelSize } from "../effect-ui-nitro/elements/Image"
 import * as NitroUi from "../effect-ui-nitro/NitroUi"
 import ring from "./assets/ring.png"
+import * as Color from "../effect-ui-nitro/Color"
 
 export const ImageMessage = UiSchema.TaggedEnum({
   Loaded: { label: Schema.String, byteLength: Schema.Number, url: Schema.String },
@@ -21,13 +22,13 @@ const tiles: ReadonlyArray<{
   readonly label: string
   readonly source: ImageSource
   readonly fit?: "cover" | "contain"
-  readonly tint?: string
+  readonly tint?: Color.Color
 }> = [
   { label: "Photo 10", source: photo(10) },
   { label: "Photo 29", source: photo(29) },
   { label: "Photo 64", source: photo(64) },
   { label: "Broken URL", source: { uri: "https://picsum.photos/this/does/not/exist.jpg" } },
-  { label: "SF Symbol", source: { symbol: "photo.on.rectangle.angled" }, fit: "contain", tint: "#007aff" },
+  { label: "SF Symbol", source: { symbol: "photo.on.rectangle.angled" }, fit: "contain", tint: Color.system.blue },
   { label: "Bundled PNG", source: ring, fit: "contain" }
 ]
 
@@ -58,13 +59,13 @@ export const ImageDemo = NitroUi.component({
               .resizeMode(fit)
               // `overflow: "hidden"` makes cornerRadius clip the photo, as in nitro-ui.
               .layout({ height: 110, overflow: "hidden" })
-              .style({ cornerRadius: 12, background: "#eeeeee", ...(tint === undefined ? {} : { tintColor: tint }) })
+              .style({ cornerRadius: 12, background: Color.system.secondaryBackground, ...(tint === undefined ? {} : { tintColor: tint }) })
               .on("load", ({ byteLength, url }) =>
                 ImageMessage.Loaded({ label, byteLength: byteLength ?? 0, url: url ?? "" }))
               .on("error", ({ message }) => ImageMessage.Failed({ label, message })),
             h.text.typography({ fontSize: 13, fontWeight: "semibold" }).layout({ marginTop: 6 }).children(label),
             h.text
-              .typography({ fontSize: 12, color: model.status[label]?.startsWith("error") ? "#d70015" : "#666666", numberOfLines: 2 })
+              .typography({ fontSize: 12, color: model.status[label]?.startsWith("error") ? Color.system.red : Color.system.secondaryLabel, numberOfLines: 2 })
               .children(model.status[label] ?? (typeof source === "object" && ("uri" in source || "symbol" in source) ? "loading…" : "no load event (bundled)"))
           )
         )

@@ -6,6 +6,7 @@ import { UiSchema } from "@effect/ui"
 import { Schema } from "effect"
 import * as Tabs from "../effect-ui-nitro/navigation/Tabs"
 import * as NitroUi from "../effect-ui-nitro/NitroUi"
+import * as Color from "../effect-ui-nitro/Color"
 
 export const AppTab = UiSchema.TaggedEnum({
   Home: {},
@@ -17,9 +18,9 @@ export type AppTab = typeof AppTab.Type
 const Button = <Msg>(h: NitroUi.H<Msg>, label: string, onPress: Msg) =>
   h.view
     .layout({ marginTop: 12, paddingVertical: 12, paddingHorizontal: 20, alignItems: "center" })
-    .style({ cornerRadius: 12, background: "rgba(120, 120, 128, 0.16)" })
+    .style({ cornerRadius: 12, background: Color.system.fill })
     .on("press", onPress)
-    .children(h.text.typography({ fontSize: 17, color: "#007aff" }).children(label))
+    .children(h.text.typography({ fontSize: 17, color: Color.system.blue }).children(label))
 
 const Screen = <Msg>(h: NitroUi.H<Msg>) =>
   h.view.layout({ flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 24 })
@@ -94,14 +95,14 @@ export const TabsDemo = NitroUi.component({
           options: { title: "Search", tabBarIcon: { sfSymbol: "magnifyingglass" }, tabBarBadge: 3 },
           content: Screen(h).children(
             Title(h, "Search"),
-            h.text.typography({ fontSize: 15, color: "#666666" }).children("Nothing to search yet.")
+            h.text.typography({ fontSize: 15, color: Color.system.secondaryLabel }).children("Nothing to search yet.")
           )
         }),
         Settings: () => ({
           options: { title: "Settings", tabBarIcon: { sfSymbol: "gearshape" } },
           content: Screen(h).children(
             Title(h, "Settings"),
-            h.text.typography({ fontSize: 15, color: "#666666" }).children(`Selected tab: ${model.tab._tag}`),
+            h.text.typography({ fontSize: 15, color: Color.system.secondaryLabel }).children(`Selected tab: ${model.tab._tag}`),
             Button(h, "Back to Home", TabsDemoMessage.ClickedBackToHome())
           )
         })

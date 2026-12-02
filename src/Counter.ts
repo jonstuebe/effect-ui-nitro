@@ -3,6 +3,7 @@
 import { Command, Subscription, UiSchema } from "@effect/ui"
 import { Effect, Schema, Stream } from "effect"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
+import * as Color from "./effect-ui-nitro/Color"
 
 export const CounterMessage = UiSchema.TaggedEnum({
   ClickedAdd: { amount: Schema.Number },
@@ -22,9 +23,9 @@ export const DelayReset = Command.make(
 const Button = <Msg>(h: NitroUi.H<Msg>, label: string, onPress: Msg) =>
   h.view
     .layout({ marginTop: 12, paddingVertical: 12, paddingHorizontal: 20, alignItems: "center" })
-    .style({ cornerRadius: 12, background: "rgba(120, 120, 128, 0.16)" })
+    .style({ cornerRadius: 12, background: Color.system.fill })
     .on("press", onPress)
-    .children(h.text.typography({ fontSize: 17, color: "#007aff" }).children(label))
+    .children(h.text.typography({ fontSize: 17, color: Color.system.blue }).children(label))
 
 export const Counter = NitroUi.component({
   name: "Counter",
@@ -54,7 +55,7 @@ export const Counter = NitroUi.component({
   ],
   view: (h, model) =>
     h.view.layout({ flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 24 }).children(
-      h.text.typography({ fontSize: 15, color: "#666666" }).children("Effect UI on nitro-ui"),
+      h.text.typography({ fontSize: 15, color: Color.system.secondaryLabel }).children("Effect UI on nitro-ui"),
       h.text.typography({ fontSize: 64, fontWeight: "bold" }).children(String(model.count)),
       h.view.layout({ flexDirection: "row", gap: 12 }).children(
         Button(h, "−1", CounterMessage.ClickedAdd({ amount: -1 })),

@@ -5,6 +5,10 @@
 import { Command, UiSchema } from "@effect/ui"
 import { Effect, Schema } from "effect"
 import * as NitroUi from "../effect-ui-nitro/NitroUi"
+import * as Color from "../effect-ui-nitro/Color"
+
+// A selected row: a light blue wash, stronger in dark mode.
+const selectedRow = Color.dynamic("rgba(0, 122, 255, 0.14)", "rgba(10, 132, 255, 0.3)")
 
 interface Row {
   readonly id: number
@@ -40,11 +44,11 @@ const RowView = (h: NitroUi.H<ScrollListMessage>, row: Row, selected: boolean) =
       paddingVertical: 14,
       paddingHorizontal: 20
     })
-    .style({ background: selected ? "rgba(0, 122, 255, 0.14)" : "#ffffff" })
+    .style({ background: selected ? selectedRow : Color.system.secondaryGroupedBackground })
     .on("press", ScrollListMessage.TappedRow({ id: row.id }))
     .children(
       h.text.typography({ fontSize: 17, fontWeight: selected ? "semibold" : "regular" }).children(row.title),
-      h.text.typography({ fontSize: 17, color: "#007aff" }).children(selected ? "✓" : " ")
+      h.text.typography({ fontSize: 17, color: Color.system.blue }).children(selected ? "✓" : " ")
     )
 
 const ModeButton = (
@@ -55,9 +59,9 @@ const ModeButton = (
 ) =>
   h.view
     .layout({ flex: 1, paddingVertical: 8, alignItems: "center" })
-    .style({ cornerRadius: 8, background: mode === current ? "#007aff" : "rgba(120, 120, 128, 0.16)" })
+    .style({ cornerRadius: 8, background: mode === current ? Color.system.blue : Color.system.fill })
     .on("press", ScrollListMessage.PickedMode({ mode }))
-    .children(h.text.typography({ fontSize: 15, color: mode === current ? "#ffffff" : "#007aff" }).children(label))
+    .children(h.text.typography({ fontSize: 15, color: mode === current ? "#ffffff" : Color.system.blue }).children(label))
 
 export const ScrollList = NitroUi.component({
   name: "ScrollList",
@@ -86,10 +90,10 @@ export const ScrollList = NitroUi.component({
     const row = (item: Row) => h.lazy(RowView, item, model.selected.includes(item.id))
     return h.view.layout({ flex: 1 }).children(
       h.view.layout({ paddingTop: 64, paddingHorizontal: 20, paddingBottom: 12, gap: 6 }).style({
-        background: "#f2f2f7"
+        background: Color.system.groupedBackground
       }).children(
         h.text.typography({ fontSize: 28, fontWeight: "bold" }).children("200 rows"),
-        h.text.typography({ fontSize: 15, color: "#666666" }).children(
+        h.text.typography({ fontSize: 15, color: Color.system.secondaryLabel }).children(
           `Selected ${model.selected.length} · `,
           model.mode === "list"
             ? `end reached ×${model.endReached}${model.refreshing ? " · refreshing" : ""}`

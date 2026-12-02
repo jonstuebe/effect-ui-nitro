@@ -6,6 +6,7 @@ import { UiSchema } from "@effect/ui"
 import { Schema } from "effect"
 import * as Stack from "../effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "../effect-ui-nitro/NitroUi"
+import * as Color from "../effect-ui-nitro/Color"
 
 export const Route = UiSchema.TaggedEnum({
   List: {},
@@ -35,18 +36,18 @@ const describe = (stack: Stack.Stack<Route>) =>
 const Button = <Msg>(h: NitroUi.H<Msg>, label: string, onPress: Msg) =>
   h.view
     .layout({ marginTop: 12, paddingVertical: 12, paddingHorizontal: 20, alignItems: "center" })
-    .style({ cornerRadius: 12, background: "rgba(120, 120, 128, 0.16)" })
+    .style({ cornerRadius: 12, background: Color.system.fill })
     .on("press", onPress)
-    .children(h.text.typography({ fontSize: 17, color: "#007aff" }).children(label))
+    .children(h.text.typography({ fontSize: 17, color: Color.system.blue }).children(label))
 
 const Row = <Msg>(h: NitroUi.H<Msg>, label: string, onPress: Msg) =>
   h.view
     .layout({ paddingVertical: 16, paddingHorizontal: 20, flexDirection: "row", justifyContent: "space-between" })
-    .style({ background: "#ffffff" })
+    .style({ background: Color.system.secondaryGroupedBackground })
     .on("press", onPress)
     .children(
       h.text.typography({ fontSize: 17 }).children(label),
-      h.text.typography({ fontSize: 17, color: "#c7c7cc" }).children("›")
+      h.text.typography({ fontSize: 17, color: Color.system.chevron }).children("›")
     )
 
 export const StackNavigation = NitroUi.component({
@@ -83,7 +84,7 @@ export const StackNavigation = NitroUi.component({
   view: (h, model) => {
     const status = h.text
       .layout({ marginTop: 24, marginHorizontal: 20 })
-      .typography({ fontSize: 13, color: "#8e8e93" })
+      .typography({ fontSize: 13, color: Color.system.secondaryLabel })
       .children(
         `Model stack: ${describe(model.stack)}\nNative back events: ${model.nativePops.join(", ") || "none"}`
       )
@@ -93,7 +94,7 @@ export const StackNavigation = NitroUi.component({
         Route.match(route, {
           List: () =>
             screen.options({ title: "Fruit", largeTitle: true }).children(
-              h.view.layout({ flex: 1 }).style({ background: "#f2f2f7" }).children(
+              h.view.layout({ flex: 1 }).style({ background: Color.system.groupedBackground }).children(
                 h.view.layout({ marginTop: 12 }).children(
                   items.map((item) => Row(h, item.name, Message.TappedItem(item)))
                 ),
@@ -104,8 +105,8 @@ export const StackNavigation = NitroUi.component({
             screen.options({ title: `${name} ${depth}` }).children(
               h.view.layout({ flex: 1, paddingHorizontal: 20, paddingTop: 20 }).children(
                 h.text.typography({ fontSize: 28, fontWeight: "bold" }).children(name),
-                h.text.typography({ fontSize: 17, color: "#3c3c43" }).children(`id: ${id}`),
-                h.text.typography({ fontSize: 17, color: "#3c3c43" }).children(`depth: ${depth}`),
+                h.text.typography({ fontSize: 17, color: Color.system.secondaryLabel }).children(`id: ${id}`),
+                h.text.typography({ fontSize: 17, color: Color.system.secondaryLabel }).children(`depth: ${depth}`),
                 Button(h, "Push another level", Message.TappedDeeper()),
                 Button(h, "Replace this screen", Message.TappedReplace()),
                 Button(h, "Pop to root", Message.TappedPopToRoot()),
