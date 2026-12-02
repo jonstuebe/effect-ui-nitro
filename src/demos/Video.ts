@@ -137,7 +137,9 @@ export const VideoDemo = NitroUi.component({
         ),
         shown &&
           Video.view(h)
-            .layout({ aspectRatio: 16 / 9 })
+            // A definite width: nitro-ui's layout doesn't derive a height
+            // from aspectRatio and a stretched width, so the view was 0 tall.
+            .layout({ width: "100%", aspectRatio: 16 / 9 })
             .style({ cornerRadius: 12 })
             .source(sources[source])
             .playing(playing)
