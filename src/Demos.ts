@@ -58,7 +58,6 @@ const demos: { readonly [K in DemoId]: Demo } = {
   permissions: { title: "Permissions", detail: "Check, request and Settings, for every kind", presentation: "card" },
   haptics: { title: "Haptics", detail: "Impact, notification and selection feedback", presentation: "card" },
   sensors: { title: "Sensors", detail: "Accelerometer, gyroscope, magnetometer, barometer", presentation: "card" },
-  permissions: { title: "Permissions", detail: "Check, request and Settings, for every kind", presentation: "card" },
   camera: { title: "Camera", detail: "Live preview, flip, flash, zoom and a picture", presentation: "card" }
 }
 
