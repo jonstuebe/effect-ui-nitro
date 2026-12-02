@@ -7,6 +7,7 @@
       "dependencies": {
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@main",
         "app-navigationlargetitle": "workspace:*",
+        "app-sharesheet": "workspace:*",
         "app-textinputtraits": "workspace:*",
         "effect": "^4.1.4",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -24,6 +25,14 @@
     },
     "Modules/NavigationLargeTitle": {
       "name": "app-navigationlargetitle",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+      },
+    },
+    "Modules/ShareSheet": {
+      "name": "app-sharesheet",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -198,6 +207,8 @@
     "ansi-styles": ["ansi-styles@6.2.3", "", {}, "sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg=="],
 
     "app-navigationlargetitle": ["app-navigationlargetitle@workspace:Modules/NavigationLargeTitle"],
+
+    "app-sharesheet": ["app-sharesheet@workspace:Modules/ShareSheet"],
 
     "app-textinputtraits": ["app-textinputtraits@workspace:Modules/TextInputTraits"],
 
