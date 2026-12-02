@@ -1,0 +1,141 @@
+// The app's home screen: a list of every demo, so one build shows them all.
+//
+// It's a stack navigator kept in the model. Demos without their own
+// navigation are pushed as ordinary screens with a back button. The stack
+// and tabs demos run their own navigator, so they open as a modal sheet
+// instead; swipe it down to come back.
+import { UiSchema } from "@effect/ui"
+import { Schema } from "effect"
+import { Counter } from "./Counter"
+import { EnvironmentDemo } from "./demos/Environment"
+import { ImageDemo } from "./demos/Image"
+import { ScrollList } from "./demos/ScrollList"
+import { StackNavigation } from "./demos/StackNavigation"
+import { TabsDemo } from "./demos/Tabs"
+import { SignIn } from "./demos/TextInput"
+import * as Color from "./effect-ui-nitro/Color"
+import * as Stack from "./effect-ui-nitro/navigation/Stack"
+import * as NitroUi from "./effect-ui-nitro/NitroUi"
+
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "stack", "tabs"])
+type DemoId = typeof DemoId.Type
+
+interface Demo {
+  readonly title: string
+  readonly detail: string
+  /** `modal` for demos with their own navigator. */
+  readonly presentation: "card" | "modal"
+}
+
+// Every DemoId must have an entry, so a new demo can't be left out of the list.
+const demos: { readonly [K in DemoId]: Demo } = {
+  counter: { title: "Counter", detail: "Messages, a Command and a Subscription", presentation: "card" },
+  scrollList: { title: "Scroll & List", detail: "200 rows, recycling, end reached", presentation: "card" },
+  textInput: { title: "Text Input", detail: "Controlled fields and the keyboard", presentation: "card" },
+  image: { title: "Image", detail: "Remote, bundled and SF Symbol images", presentation: "card" },
+  environment: { title: "Environment", detail: "Safe area, color scheme, window size", presentation: "card" },
+  stack: { title: "Stack Navigation", detail: "Push, pop and native back", presentation: "modal" },
+  tabs: { title: "Tabs", detail: "Native tab bar with kept state", presentation: "modal" }
+}
+
+const order = DemoId.literals
+
+export const Route = UiSchema.TaggedEnum({
+  Index: {},
+  Demo: { id: DemoId }
+})
+export type Route = typeof Route.Type
+
+export const DemosMessage = UiSchema.TaggedEnum({
+  Opened: { id: DemoId },
+  WentBack: { count: Schema.Number }
+})
+
+const Row = <Msg>(h: NitroUi.H<Msg>, demo: Demo, onPress: Msg) =>
+  h.view
+    .layout({ paddingVertical: 12, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", gap: 12 })
+    .style({ background: Color.system.secondaryGroupedBackground })
+    .on("press", onPress)
+    .children(
+      h.view.layout({ flex: 1, gap: 2 }).children(
+        h.text.typography({ fontSize: 17 }).children(demo.title),
+        h.text.typography({ fontSize: 13, color: Color.system.secondaryLabel }).children(demo.detail)
+      ),
+      h.text.typography({ fontSize: 17, color: Color.system.chevron }).children(
+        demo.presentation === "modal" ? "↑" : "›"
+      )
+    )
+
+export const Demos = NitroUi.component({
+  name: "Demos",
+  model: Schema.Struct({ stack: Stack.schema(Route) }),
+  message: DemosMessage
+}).make({
+  init: () => ({ stack: Stack.make(Route.Index()) }),
+  update: {
+    Opened: ($, { id }) => $.evolve({ stack: (stack) => Stack.push(stack, Route.Demo({ id })) }),
+    WentBack: ($, { count }) => $.evolve({ stack: (stack) => Stack.pop(stack, count) })
+  },
+  view: (h, model) => {
+    // One demo's content. Each is a whole component with its own model, so
+    // it starts fresh every time it opens and its state goes when it closes.
+    const content = (id: DemoId) => {
+      switch (id) {
+        case "counter":
+          return Counter(h, {})
+        case "scrollList":
+          return ScrollList(h, {})
+        case "textInput":
+          return SignIn(h, {})
+        case "image":
+          return ImageDemo(h, {})
+        case "environment":
+          return EnvironmentDemo(h, {})
+        case "stack":
+          return StackNavigation(h, {})
+        case "tabs":
+          return TabsDemo(h, {})
+      }
+    }
+    return Stack.view(h, model.stack, {
+      onPop: (count) => DemosMessage.WentBack({ count }),
+      screen: (screen, route) =>
+        Route.match(route, {
+          Index: () =>
+            screen.options({ title: "Demos", largeTitle: true }).children(
+              h.view.layout({ flex: 1 }).style({ background: Color.system.groupedBackground }).children(
+                h.view.layout({ marginTop: 12, gap: 1 }).style({ background: Color.system.separator }).children(
+                  order.map((id) => Row(h, demos[id], DemosMessage.Opened({ id })))
+                ),
+                h.text
+                  .layout({ marginTop: 12, marginHorizontal: 20 })
+                  .typography({ fontSize: 13, color: Color.system.secondaryLabel })
+                  .children("Sheets (↑) have their own navigation: swipe down to close.")
+              )
+            ),
+          Demo: ({ id }) => {
+            const demo = demos[id]
+            return screen
+              .options({
+                title: demo.title,
+                presentation: demo.presentation,
+                headerShown: demo.presentation === "card",
+                // Set explicitly so both platforms behave the same: nitro-ui's
+                // default is full height only on iOS, but half and full on Android.
+                ...(demo.presentation === "modal"
+                  ? {
+                    sheetAllowedDetents: [0.5, 1],
+                    sheetInitialDetentIndex: 0,
+                    sheetGrabberVisible: true,
+                    // Opaque, on the screen itself so it also covers the safe-area
+                    // padding: iOS 26 shows its glass behind see-through sheet content.
+                    background: Color.system.elevatedBackground
+                  }
+                  : {})
+              })
+              .children(h.view.layout({ flex: 1 }).children(content(id)))
+          }
+        })
+    })
+  }
+})
