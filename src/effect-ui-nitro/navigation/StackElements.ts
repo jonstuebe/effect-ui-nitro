@@ -25,9 +25,35 @@ export interface StackEvents {
   readonly pop: PopPayload
 }
 
+/** Payload of a screen's `sheetDetentChange` event. */
+export interface SheetDetentPayload {
+  /** The index into `sheetAllowedDetents` the person dragged the sheet to. */
+  readonly index: number
+}
+
+export interface ScreenEvents {
+  /**
+   * The person dragged the screen's sheet to another detent. Only drags
+   * report; a `sheetSelectedDetentIndex` change doesn't.
+   */
+  readonly sheetDetentChange: SheetDetentPayload
+  /**
+   * The person tried to close a sheet with `sheetDismissible: false`: a
+   * swipe down, a tap outside it, or Android's Back.
+   */
+  readonly sheetDismissAttempt: {}
+}
+
+/**
+ * A height a sheet can rest at: a fraction of the tallest a sheet can be
+ * (0 to 1), or a fixed height in points, not counting the bottom inset.
+ */
+export type SheetDetent = number | { readonly height: number }
+
 /**
  * A screen's options, typed from nitro-ui-navigation's own
- * `StackNavigationOptions`, plus `largeTitle`.
+ * `StackNavigationOptions`, plus `largeTitle` and the sheet options it
+ * doesn't have (the app-local `NavigationSheet` module sets those).
  */
 export interface ScreenOptions extends
   Pick<
@@ -37,7 +63,6 @@ export interface ScreenOptions extends
     | "headerTintColor"
     | "presentation"
     | "sharedElementId"
-    | "sheetAllowedDetents"
     | "sheetInitialDetentIndex"
     | "sheetGrabberVisible"
     | "sheetCornerRadius"
@@ -50,6 +75,43 @@ export interface ScreenOptions extends
    * needs one: on iOS 26 see-through sheet content shows the system glass.
    */
   readonly background?: StackNavigationOptions["headerTintColor"]
+  /**
+   * Heights a modal sheet rests at, lowest first (Android allows at most 3),
+   * or `"fitToContents"`: one detent as tall as the screen's content, which
+   * then must not flex. Defaults to full height on iOS, and half and full
+   * on Android.
+   */
+  readonly sheetAllowedDetents?: ReadonlyArray<SheetDetent> | "fitToContents"
+  /**
+   * The detent the sheet rests at, kept in the model: a change moves the
+   * sheet there, animated. Update it from `sheetDetentChange` so a drag
+   * doesn't put the two out of step. Also the opening detent, unless
+   * `sheetInitialDetentIndex` is set.
+   */
+  readonly sheetSelectedDetentIndex?: number
+  /**
+   * Detents up to this one leave the screen behind undimmed and usable.
+   * Defaults to `"none"`: every detent dims it.
+   */
+  readonly sheetLargestUndimmedDetentIndex?: number | "none" | "last"
+  /**
+   * Whether scrolling content at its top edge moves the sheet to another
+   * detent instead. Defaults to true. On Android, false also stops content
+   * scrolling from pulling the sheet down.
+   */
+  readonly sheetExpandsWhenScrolledToEdge?: boolean
+  /**
+   * iOS only: in compact height (an iPhone in landscape), keeps the sheet
+   * attached to the bottom edge instead of full screen. Defaults to false.
+   * Android's sheets are always attached to the bottom edge.
+   */
+  readonly sheetEdgeAttachedInCompactHeight?: boolean
+  /**
+   * Whether a swipe down, a tap outside or Android's Back closes the sheet.
+   * Defaults to true. When false, those send `sheetDismissAttempt`; close
+   * the sheet from the model.
+   */
+  readonly sheetDismissible?: boolean
 }
 
 /** A screen's content: elements and components, never bare text. */
@@ -64,7 +126,7 @@ export type ScreenContent<Msg> =
 export class ScreenElement<
   out Msg,
   out R = never
-> extends View.ElementBuilder<Msg, R, {}, NitroNode, typeof screenTag> {
+> extends View.ElementBuilder<Msg, R, ScreenEvents, NitroNode, typeof screenTag> {
   declare readonly "~With"?: ScreenElement<Msg, R | this["~Add"]>
 
   /** The navigation bar and presentation options for this screen. */

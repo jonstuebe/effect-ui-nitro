@@ -17,6 +17,7 @@ import type { ViewController } from "nitro-ui-renderer/hybrids"
 import { attachNavigator, type ExtensionContext, NitroNode, registerElement } from "../NitroHost"
 import * as LargeTitle from "./LargeTitle"
 import * as Native from "./NativeNavigation"
+import * as Sheet from "./Sheet"
 import type { PopPayload, ScreenOptions } from "./StackElements"
 
 export const stackTag = "navStack"
@@ -41,6 +42,15 @@ interface ScreenState {
   navigators: number
   /** Re-sizes the screen, e.g. after `navigators` changes. */
   readonly resize: () => void
+  /** The sheet options nitro-ui-navigation doesn't have, while the screen uses them. */
+  sheet: Sheet.Sheet | undefined
+  /**
+   * Counts changes nitro-ui-navigation re-applies its own sheet heights
+   * for, after which the module's must be sent again.
+   */
+  revision: number
+  /** The detent the sheet opens at. */
+  initialDetent: number | "last" | undefined
 }
 
 const stackStates = new Map<NitroNode, StackState>()
@@ -130,6 +140,7 @@ const disposeScreen = (node: NitroNode) => {
   if (state === undefined) return
   screenStates.delete(node)
   for (const subscription of state.subscriptions) subscription.remove()
+  if (state.sheet !== undefined) Sheet.dispose(state.sheet)
 }
 
 registerElement(stackTag, {
@@ -183,6 +194,24 @@ registerElement(stackTag, {
 })
 
 registerElement(screenTag, {
+  // After layout, so a fit-to-contents sheet can measure its content, and
+  // after nitro-ui-navigation has applied its own sheet options in `afterUpdate`.
+  afterLayout() {
+    for (const [node, state] of screenStates) {
+      if (!inTree(node)) continue
+      if (!Sheet.usesModule(state.options, node)) {
+        if (state.sheet !== undefined) Sheet.dispose(state.sheet)
+        state.sheet = undefined
+        continue
+      }
+      const sheet = state.sheet ??= Sheet.make(state.screen.viewController, node)
+      const configuration = Sheet.configuration(state.options, node)
+      const key = `${state.revision}:${JSON.stringify(configuration)}`
+      if (key === sheet.sent) continue
+      sheet.sent = key
+      sheet.native.configure(configuration)
+    }
+  },
   controllerOf: (node) => screenStates.get(node)?.screen.viewController,
   navigatorAttached(node, attached) {
     const state = screenStates.get(node)
@@ -205,7 +234,17 @@ registerElement(screenTag, {
       screen.viewController.addOnSizeChangedListener(resize),
       screen.viewController.addOnSafeAreaInsetsChangedListener(resize)
     ]
-    screenStates.set(node, { screen, subscriptions, options: {}, largeTitle: undefined, navigators: 0, resize })
+    screenStates.set(node, {
+      screen,
+      subscriptions,
+      options: {},
+      largeTitle: undefined,
+      navigators: 0,
+      resize,
+      sheet: undefined,
+      revision: 0,
+      initialDetent: undefined
+    })
     return node
   },
   setProp(node, name, value) {
@@ -215,9 +254,18 @@ registerElement(screenTag, {
     const old = state.options
     state.options = next
     const { screen } = state
+    // nitro-ui-navigation re-applies its own sheet heights when one of these
+    // changes, so the module's are sent again after.
+    let reapplies = false
     // NativeScreenHost.ts's setters, with createStackNavigator.tsx's defaults.
-    if (next.title !== old.title) screen.title = next.title
-    if (next.headerShown !== old.headerShown) screen.headerShown = next.headerShown ?? true
+    if (next.title !== old.title) {
+      screen.title = next.title
+      reapplies = true
+    }
+    if (next.headerShown !== old.headerShown) {
+      screen.headerShown = next.headerShown ?? true
+      reapplies = true
+    }
     if (next.presentation !== old.presentation) screen.presentation = next.presentation ?? "card"
     if (next.headerTintColor !== old.headerTintColor) {
       screen.headerTintColor = next.headerTintColor === undefined ? undefined : processColor(next.headerTintColor)
@@ -227,13 +275,31 @@ registerElement(screenTag, {
       screen.setBackgroundColor(next.background === undefined ? undefined : processColor(next.background))
     }
     if (next.sharedElementId !== old.sharedElementId) screen.sharedElementId = next.sharedElementId
-    if (next.sheetAllowedDetents !== old.sheetAllowedDetents) screen.sheetAllowedDetents = next.sheetAllowedDetents
-    if (next.sheetInitialDetentIndex !== old.sheetInitialDetentIndex) {
-      // Native code only takes numbers, so 'last' is sent as -1.
-      screen.sheetInitialDetentIndex = next.sheetInitialDetentIndex === "last" ? -1 : next.sheetInitialDetentIndex
+    // Compared by value: a view builds a new array each render.
+    const detents = Sheet.libraryDetents(next.sheetAllowedDetents)
+    if (!Sheet.sameDetents(detents, screen.sheetAllowedDetents)) {
+      screen.sheetAllowedDetents = detents
+      reapplies = true
     }
-    if (next.sheetGrabberVisible !== old.sheetGrabberVisible) screen.sheetGrabberVisible = next.sheetGrabberVisible
-    if (next.sheetCornerRadius !== old.sheetCornerRadius) screen.sheetCornerRadius = next.sheetCornerRadius
+    // The selected detent opens the sheet unless an initial one is set. Only
+    // its first value counts: later ones move the open sheet, through the module.
+    state.initialDetent = next.sheetInitialDetentIndex ??
+      (state.initialDetent === undefined ? next.sheetSelectedDetentIndex : state.initialDetent)
+    // Native code only takes numbers, so 'last' is sent as -1.
+    const initial = state.initialDetent === "last" ? -1 : state.initialDetent
+    if (initial !== screen.sheetInitialDetentIndex) {
+      screen.sheetInitialDetentIndex = initial
+      reapplies = true
+    }
+    if (next.sheetGrabberVisible !== old.sheetGrabberVisible) {
+      screen.sheetGrabberVisible = next.sheetGrabberVisible
+      reapplies = true
+    }
+    if (next.sheetCornerRadius !== old.sheetCornerRadius) {
+      screen.sheetCornerRadius = next.sheetCornerRadius
+      reapplies = true
+    }
+    if (reapplies) state.revision++
     return true
   },
   remove: disposeScreen
