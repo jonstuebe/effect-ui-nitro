@@ -369,6 +369,20 @@ SucceededLoadFeed: ($, { feed }) =>
 
 `Hide` takes `fade` and `duration` (milliseconds, 400 by default) and succeeds with `{ hidden, faded }`; hiding when nothing is held succeeds with `hidden: false`, and a duration that isn't 0 or more fails with `SplashScreenFailed`. The safety timeout (10 seconds by default) hides a splash nobody hid, without a fade. `GetLaunch` reports what happened on this launch: not held, held and hidden by `Hide` or by the timeout, for how long, faded or not. The same actions are plain Effects (`SplashScreen.hide(options)`, `launchReport`). The opt-in is a runner option rather than a Command from `init` because the splash has to be held before the first render. iOS needs a launch storyboard (`ios/NitroUI/LaunchScreen.storyboard`, named by `UILaunchStoryboardName` in Info.plist, in place of the empty `UILaunchScreen`); without one the hold fails and `GetLaunch` says why. Android draws the splash from the launch theme (here the launcher icon on the window background; set `windowSplashScreenBackground` and friends in a `Theme.SplashScreen` theme to brand it) and can't fade before Android 12, where `Hide` succeeds with `faded: false`. With the exit listener in place, a hide without a fade cuts straight to the app on Android 12+, rather than the system's own short exit animation. In Debug builds the splash shows after the dev loader on iOS, and a JS reload shows it again on iOS but not on Android, which only holds it before its first draw. `src/demos/SplashScreen.ts` saves how long the next launch holds the splash, and with or without a fade; the root (`Demos`) reads it at launch, and the demo shows what happened.
 
+## Tracking transparency
+
+nitro-ui has no tracking API, so `Modules/TrackingTransparency` is an app-local Nitro module modelled on `expo-tracking-transparency`: `ATTrackingManager` and the IDFA (`ASIdentifierManager`) on iOS, the Google advertising ID (`AdvertisingIdClient`, from `play-services-ads-identifier`) on Android. `src/effect-ui-nitro/TrackingTransparency.ts` wraps it as Commands that return the shared `PermissionResponse`:
+
+```ts
+ClickedAllowTracking: ($) =>
+  $.run(TrackingTransparency.RequestPermissions.make().pipe(Command.match({
+    onSuccess: ({ granted }) => Message.AnsweredTracking({ granted }),
+    onFailure: ({ reason }) => Message.FailedTracking({ reason })
+  })))
+```
+
+`GetPermissions` reads the state, `RequestPermissions` asks, and `GetAdvertisingId` succeeds with the ID or `null` when there's none to give. The same actions are plain Effects (`getTrackingPermissions`, `requestTrackingPermissions`, `getAdvertisingId`, `isAvailable`), so an analytics service can check before it tracks. On iOS the prompt shows once, while the state is undetermined, and waits for the app to be active, as iOS only prompts then; `restricted` (parental controls, or "Allow Apps to Request to Track" off) is `denied` with `canAskAgain: false`, and the IDFA is all zeros, so `null`, until tracking is granted. `NSUserTrackingUsageDescription` is in `ios/NitroUI/Info.plist`; without it the request fails rather than crash the app. Android has no prompt: as in Expo, tracking is `granted`, but here an ad-personalization opt-out (or a deleted advertising ID on Android 12+) reads as `denied` with `canAskAgain: false`. The manifest declares `com.google.android.gms.permission.AD_ID`, without which Android 13+ hands out zeros. On a device without Google Play services, tracking reads as `granted` and `GetAdvertisingId` fails with `TrackingFailed`. `src/demos/TrackingTransparency.ts` shows the status, the request (allowed and denied), the advertising ID and a second request failing while one is open.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
