@@ -1,9 +1,15 @@
 import * as NitroApp from "./effect-ui-nitro/NitroApp"
 import { Counter } from "./Counter"
 import { EnvironmentDemo } from "./demos/Environment"
+import { ImageDemo } from "./demos/Image"
 
-// Flip to pick a demo. Counter is the default.
-const demo = "counter" as "counter" | "environment"
+const demos = {
+  counter: () => NitroApp.register(Counter, {}),
+  environment: () => NitroApp.register(EnvironmentDemo, {}),
+  image: () => NitroApp.register(ImageDemo, {})
+}
 
-if (demo === "environment") NitroApp.register(EnvironmentDemo, {})
-else NitroApp.register(Counter, {})
+// Flip to pick a demo screen. Counter is the default.
+const demo: keyof typeof demos = "counter"
+
+demos[demo]()

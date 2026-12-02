@@ -14,6 +14,7 @@ import {
 } from "nitro-ui-renderer"
 import { Label } from "nitro-ui-renderer/hybrids"
 import * as NitroUi from "./NitroUi"
+import * as ImageHost from "./elements/ImageHost"
 
 /**
  * A node of the tree Effect UI renders. Elements own a native view. Text
@@ -118,6 +119,7 @@ export const make = (rootView: ViewSpec) => {
     createElement(tag) {
       if (tag === "view") return new NitroNode(tag, Application.createView())
       if (tag === "text") return new NitroNode(tag, new Label())
+      if (tag === "image") return new NitroNode(tag, ImageHost.create())
       throw new Error(`<${tag}> has no nitro-ui view`)
     },
     createText(text) {
@@ -134,6 +136,7 @@ export const make = (rootView: ViewSpec) => {
       if (view === undefined) return
       const prev = node.props[name]
       node.props[name] = value
+      if (node.tag === "image" && ImageHost.setProp(node, name, value, prev)) return void dirty.add(view)
       if (name === "layout") viewPropsSetters.layout?.(view, value as any, prev as any)
       else if (name === "style") viewPropsSetters.style?.(view, value as any, prev as any)
       else if (name === "typography" && isLabel(node)) {

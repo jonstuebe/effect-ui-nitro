@@ -5,6 +5,7 @@ import { Context, Effect } from "effect"
 import { Application, ViewController, Window } from "nitro-ui-renderer"
 import * as NitroEnvironment from "./NitroEnvironment"
 import * as NitroHost from "./NitroHost"
+import * as ImageHost from "./elements/ImageHost"
 import * as NitroUi from "./NitroUi"
 
 /**
@@ -33,6 +34,8 @@ export const register = <Name extends string, Props, Model, Msg, Events>(
         Effect.tapCause(Effect.logError)
       )
     )
-    return new Window(scene, controller)
+    const window = new Window(scene, controller)
+    ImageHost.setDisplayScale(window.screen.displayScale)
+    return window
   })
 }
