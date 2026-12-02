@@ -503,6 +503,41 @@ Android has no system reminders store and no public API for one (Google Tasks an
 
 Left out compared with Expo: recurrence rules, location and time zone on reminders, location alarms, setting `completionDate` directly (completing sets it), `creationDate`/`lastModifiedDate` are read-only, and `getSourcesAsync`. `src/demos/Reminders.ts` checks availability and access, asks for access, lists reminder lists, creates and deletes a demo list, creates, lists (incomplete and completed today), completes, moves and deletes a reminder, counts changes, and shows three typed failures; on Android each button shows `RemindersUnsupported`.
 
+## Sheets
+
+A stack screen with `presentation: "modal"` opens as a sheet: `UISheetPresentationController` on iOS, a Material `BottomSheetDialogFragment` on Android. nitro-ui-navigation 0.3.0 sets its fraction detents, initial detent, grabber and corner radius; the rest come from `Modules/NavigationSheet`, an app-local module that follows the sheet nitro-ui-navigation opened and sets them on it, after each layout (`navigation/Sheet.ts`, called from `StackHost.ts`). The names follow expo-router's sheet options:
+
+```ts
+screen
+  .options({
+    presentation: "modal",
+    sheetAllowedDetents: [0.25, 0.5, 1],       // fractions, { height: 240 } points, or "fitToContents"
+    sheetSelectedDetentIndex: model.detent,    // kept in the model; a change animates the sheet there
+    sheetLargestUndimmedDetentIndex: 0,        // or "none" (default) / "last"
+    sheetExpandsWhenScrolledToEdge: false,     // default true
+    sheetDismissible: !model.hasDraft,         // default true
+    sheetGrabberVisible: true,
+    sheetCornerRadius: 24,
+    background: Color.system.elevatedBackground
+  })
+  .on("sheetDetentChange", ({ index }) => Message.DetentChanged({ index })) // the person dragged it
+  .on("sheetDismissAttempt", Message.TriedToClose())                          // blocked by sheetDismissible: false
+```
+
+Swiping a sheet closed is the stack's `pop` event, as before; close it from code by popping the model. Only drags send `sheetDetentChange` (UIKit doesn't report detents set from code, and Android follows), so the model that set the detent never hears its own change back. `"fitToContents"` measures the screen's first-level content after layout, so that content must not flex. Give a sheet `background: Color.system.elevatedBackground`: it follows dark mode and paints the safe-area padding too, so no strip shows at the bottom.
+
+Platform differences:
+
+- Android sheets rest at 3 heights at most (collapsed, half-expanded, expanded); more throws. iOS takes any number.
+- A `{ height }` detent leaves out the bottom inset on both: UIKit's custom detents do, and on Android the navigation bar's height is added.
+- Undimmed detents: iOS passes touches to the screen behind natively. Android's dialog window covers the screen, so the module clears its dim and forwards touches outside the sheet to the Activity.
+- `sheetDismissible: false`: iOS sets `isModalInPresentation` and reports `presentationControllerDidAttemptToDismiss` (swipe down, tap outside). Android makes the dialog not cancelable (Material then stops the drag at the lowest detent) and reports a tap outside, Back, and a drag that started and ended at the lowest detent (a small drag up that settles back there counts too).
+- `sheetExpandsWhenScrolledToEdge: false`: iOS's `prefersScrollingExpandsWhenScrolledToEdge`. Android's `isDraggableOnNestedScroll`, which also stops the list from pulling the sheet down at its top. On Android a sheet only follows a scroll view with `scrollProps({ isNestedScrollingEnabled: true })`.
+- `sheetEdgeAttachedInCompactHeight` is iOS only (an iPhone in landscape); Android's sheets are always attached to the bottom edge.
+- Without `sheetAllowedDetents`, nitro-ui-navigation opens full height on iOS and at half then full on Android; set them for the same sheet on both.
+
+Left out compared with expo-router and react-native-screens: `sheetElevation` (nitro-ui-navigation keeps the sheet flat so Material doesn't lighten it in dark mode), `unstable_sheetFooter`, and per-detent dim amounts. `src/demos/Sheets.ts` opens each detent preset with the grabber, corner, opening-detent and dimming settings from its home screen, a model-driven sheet, a sheet that can't be closed, two scrolling lists, a text field in a fit-to-contents sheet, and sheets on sheets.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
