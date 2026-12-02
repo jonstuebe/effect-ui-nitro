@@ -15,6 +15,7 @@ import * as SecureStore from "./SecureStore"
 import * as Share from "./Share"
 import * as Clipboard from "./Clipboard"
 import * as FileSystem from "./FileSystem"
+import * as Sensors from "./Sensors"
 
 /**
  * In debug builds, nitro-ui's dev client hides its "Loading JS bundle" overlay
@@ -36,7 +37,7 @@ const signalFirstRender = (): void => {
  * The services every component may require: the host, and the native
  * services this module provides with it, such as the share sheet.
  */
-export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore
+export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Sensors.Services
 
 /**
  * Mounts `component` in each window native opens. The component may only
@@ -74,6 +75,7 @@ export const register = <Name extends string, Props, Model, Msg, Events>(
         Effect.provide(Clipboard.layer),
         Effect.provide(FileSystem.layer),
         Effect.provide(SecureStore.layer),
+        Effect.provide(Sensors.layer),
         Effect.provideContext(services),
         Effect.tapCause(Effect.logError)
       )
