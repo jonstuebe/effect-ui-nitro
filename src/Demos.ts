@@ -23,9 +23,16 @@ type DemoId = typeof DemoId.Type
 interface Demo {
   readonly title: string
   readonly detail: string
-  /** `modal` for demos with their own navigator. */
-  readonly presentation: "card" | "modal"
+  /**
+   * `card` is pushed. Demos with their own navigator open as a sheet:
+   * `sheet` rests at half or full height, `fullSheet` at full height only
+   * (a tab bar belongs at the bottom of the screen, and on Android a
+   * half-height sheet keeps its content full height, below the fold).
+   */
+  readonly presentation: "card" | "sheet" | "fullSheet"
 }
+
+const sheetHeights = { sheet: [0.5, 1], fullSheet: [1] } as const
 
 // Every DemoId must have an entry, so a new demo can't be left out of the list.
 const demos: { readonly [K in DemoId]: Demo } = {
@@ -34,8 +41,8 @@ const demos: { readonly [K in DemoId]: Demo } = {
   textInput: { title: "Text Input", detail: "Controlled fields and the keyboard", presentation: "card" },
   image: { title: "Image", detail: "Remote, bundled and SF Symbol images", presentation: "card" },
   environment: { title: "Environment", detail: "Safe area, color scheme, window size", presentation: "card" },
-  stack: { title: "Stack Navigation", detail: "Push, pop and native back", presentation: "modal" },
-  tabs: { title: "Tabs", detail: "Native tab bar with kept state", presentation: "modal" }
+  stack: { title: "Stack Navigation", detail: "Push, pop and native back", presentation: "sheet" },
+  tabs: { title: "Tabs", detail: "Native tab bar with kept state", presentation: "fullSheet" }
 }
 
 const order = DemoId.literals
@@ -62,7 +69,7 @@ const Row = <Msg>(h: NitroUi.H<Msg>, demo: Demo, onPress: Msg) =>
         h.text.typography({ fontSize: 13, color: Color.system.secondaryLabel }).children(demo.detail)
       ),
       h.text.typography({ fontSize: 17, color: Color.system.chevron }).children(
-        demo.presentation === "modal" ? "↑" : "›"
+        demo.presentation !== "card" ? "↑" : "›"
       )
     )
 
@@ -118,13 +125,13 @@ export const Demos = NitroUi.component({
             return screen
               .options({
                 title: demo.title,
-                presentation: demo.presentation,
+                presentation: demo.presentation === "card" ? "card" : "modal",
                 headerShown: demo.presentation === "card",
                 // Set explicitly so both platforms behave the same: nitro-ui's
                 // default is full height only on iOS, but half and full on Android.
-                ...(demo.presentation === "modal"
+                ...(demo.presentation !== "card"
                   ? {
-                    sheetAllowedDetents: [0.5, 1],
+                    sheetAllowedDetents: [...sheetHeights[demo.presentation]],
                     sheetInitialDetentIndex: 0,
                     sheetGrabberVisible: true,
                     // Opaque, on the screen itself so it also covers the safe-area
