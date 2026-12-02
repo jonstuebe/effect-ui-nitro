@@ -145,6 +145,12 @@ registerElement(tabScreenTag, {
     if (Platform.OS === "ios") screen.tabBarSFSymbol = options.sfSymbol
     screen.tabBarImage = options.image
     screen.tabBarBadge = options.badge
+    // nitro-ui applies the icon in afterUpdate(), which our host only calls
+    // at commit, after the screen is already in the tab controller. UIKit's
+    // iOS 26 tab bar doesn't re-lay out an item whose icon arrives late: its
+    // unselected label sat ~8pt low, cut off, with a stray copy under the
+    // selection pill. Apply it now, before the item is built.
+    screen.afterUpdate()
     return true
   },
   remove(node) {
