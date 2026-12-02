@@ -413,6 +413,30 @@ ClickedSend: ($) =>
 
 `status` is `sent`, `saved` or `cancelled` from iOS's composer. Android mail apps don't report anything, so there it's `undetermined` once the app comes back, as in Expo. On iOS the composer needs a Mail account, which the simulator never has: `isAvailable` is false, and `compose` opens a `mailto:` link instead (attachments can't go that way, and an HTML body goes as its text), resolving `undetermined`, or fails with `MailUnavailable` when no app takes `mailto:` (the simulator has no Mail app). On Android, `isAvailable` is whether an app handles `mailto:`, which the `<queries>` entry in the manifest lets it see. Attachments are `file://` URIs; on Android they go through `MailComposerFileProvider`, whose paths cover the app's files and cache directories, so a file elsewhere fails with `InvalidAttachment`, like a missing one. One composer opens at a time; a second fails with `AlreadyComposing`. Expo's `getClients` (listing mail apps) is left out. `src/demos/Mail.ts` composes plain, HTML and attached mail, and shows each typed failure.
 
+## Calendar
+
+nitro-ui has no calendar API, so `Modules/Calendar` is an app-local Nitro module modelled on the event half of `expo-calendar`: EventKit on iOS (`EKEventStore`, `EKCalendar`, `EKEvent` with `EKRecurrenceRule` and `EKAlarm`), with `EKEventEditViewController` and `EKEventViewController` presented over the frontmost screen for the system screens; on Android, `CalendarContract` through the ContentResolver (the Calendars, Events, Instances and Reminders tables), and the calendar app's own screens through `ACTION_INSERT` / `ACTION_EDIT` / `ACTION_VIEW`. `src/effect-ui-nitro/Calendar.ts` wraps it as Commands, `GetCalendarPermissions` / `RequestCalendarPermissions`, `GetCalendars`, `GetDefaultCalendar`, `CreateCalendar`, `DeleteCalendar`, `GetEvents`, `GetEvent`, `CreateEvent`, `UpdateEvent`, `DeleteEvent`, `CreateEventInCalendar`, `EditEventInCalendar` and `OpenEventInCalendar`, which `NitroApp` provides with `Calendar.layer`, and as plain Effects (`getEvents(start, end, calendarIds)`, `createEvent(event)`...). "Something changed" is the `onChange` Subscription (`EKEventStoreChanged`, a ContentObserver on Android).
+
+```ts
+ClickedAdd: ($) =>
+  $.run(Calendar.CreateEvent.make({
+    title: "Stand-up", startDate, endDate,
+    recurrenceRule: { frequency: "weekly", occurrences: 10 },
+    alarms: [{ relativeOffset: -15 }]
+  }).pipe(Command.match({
+    onSuccess: (event) => Message.Added({ id: event.id }),
+    onFailure: (error) => Message.Failed({ error: error._tag }) // CalendarPermissionDenied, CalendarReadOnly, InvalidEventDates...
+  }))),
+
+subscriptions: ({ model }) => [model.granted && Calendar.onChange(() => Message.CalendarChanged())]
+```
+
+Permissions return the shared `PermissionResponse` for an `AccessLevel`, `full` or `write-only`. iOS 17 and later ask for each separately (`requestFullAccessToEvents`, `requestWriteOnlyAccessToEvents`); with write-only access an app can create events in the default calendar and open the add-event sheet, and everything that reads fails with `CalendarPermissionDenied`. Before iOS 17 both levels are the one legacy prompt. Android has no write-only access, so both levels ask for `READ_CALENDAR` and `WRITE_CALENDAR`, the same way `Modules/Permissions` asks. The usage strings are `NSCalendarsFullAccessUsageDescription`, `NSCalendarsWriteOnlyAccessUsageDescription` and the legacy `NSCalendarsUsageDescription` in `ios/NitroUI/Info.plist`; the permissions are in the manifest. Failures are typed: `CalendarPermissionDenied`, `CalendarNotFound`, `EventNotFound`, `CalendarReadOnly` (subscriptions, birthdays, shared calendars), `InvalidEventDates` (an end before the start, a missing date, an unknown time zone), `CalendarScreenOpen` (one system screen at a time), `CalendarUnavailable` (Android: no calendar app) and `CalendarFailed`.
+
+Dates are `Date`s; an all-day event is stored as whole local days. A recurring event's occurrences share an `id` and are told apart by `startDate`: pass it as `instanceStartDate` to update or delete one occurrence (Android writes an exception event for it, as Expo does), or leave it out for the whole series. `CreateCalendar` adds a calendar in the default calendar's account on iOS (or a local one), and in a local account on Android, as Expo's `isLocalAccount` does, so an emulator with no Google account still has somewhere to put events. iOS's editor reports `saved` (with the event's ID), `canceled` or `deleted`, and the event screen `done`, `responded` or `deleted`; a swipe down is `canceled`. Android's calendar apps report nothing, so every screen there resolves `undetermined` when the app comes back, and Google Calendar's `ACTION_EDIT` falls back to the event's page, which has an edit button. On iOS 17 and later the add-event sheet needs no access; before 17, and for editing or showing an event on both platforms, it needs full access. Android can't move an event between calendars (each belongs to its account's sync adapter), so `calendarId` on update fails there.
+
+Left out compared with Expo: reminders (a separate module), attendees (Expo's `getAttendeesForEventAsync` and friends), the BY-rules of a recurrence (`daysOfTheWeek`, `daysOfTheMonth`, `monthsOfTheYear`, `weeksOfTheYear`, `daysOfTheYear`, `setPositions`), absolute-date and location alarms, availability, organizer, URL, `futureEvents` spans when changing an occurrence on iOS (it changes that one or the whole series), `getSourcesAsync` and `updateCalendarAsync`. `src/demos/Calendar.ts` checks and asks for each access level, lists calendars, creates and deletes a demo calendar, creates, lists, moves and deletes an event, opens the system add, edit and event screens, counts changes, and shows two typed failures.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
