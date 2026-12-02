@@ -14,6 +14,7 @@ import {
 } from "nitro-ui-renderer"
 import { Label } from "nitro-ui-renderer/hybrids"
 import * as NitroUi from "./NitroUi"
+import { extensions } from "./elements/extensions"
 
 /**
  * A node of the tree Effect UI renders. Elements own a native view. Text
@@ -85,8 +86,11 @@ const detach = (node: NitroNode) => {
   parent.children.splice(parent.children.indexOf(node), 1)
   node.parent = undefined
   if (node.view === undefined) return refreshLabel(parent)
-  parent.view!.removeChild(node.view)
-  nitroLayout.NLRemoveChild(getViewLayoutNode(parent.view!), getViewLayoutNode(node.view))
+  const extension = extensions[parent.tag]
+  if (extension?.releaseChild !== undefined) return extension.releaseChild(parent, node)
+  const parentView = extension?.childContainer?.(parent) ?? parent.view!
+  parentView.removeChild(node.view)
+  nitroLayout.NLRemoveChild(getViewLayoutNode(parentView), getViewLayoutNode(node.view))
 }
 
 export const make = (rootView: ViewSpec) => {
@@ -115,9 +119,11 @@ export const make = (rootView: ViewSpec) => {
     controlled: new Set(),
     runsMounts: false,
 
-    createElement(tag) {
+    createElement(tag, props) {
       if (tag === "view") return new NitroNode(tag, Application.createView())
       if (tag === "text") return new NitroNode(tag, new Label())
+      const extension = extensions[tag]
+      if (extension !== undefined) return new NitroNode(tag, extension.create(props))
       throw new Error(`<${tag}> has no nitro-ui view`)
     },
     createText(text) {
@@ -134,7 +140,9 @@ export const make = (rootView: ViewSpec) => {
       if (view === undefined) return
       const prev = node.props[name]
       node.props[name] = value
-      if (name === "layout") viewPropsSetters.layout?.(view, value as any, prev as any)
+      if (extensions[node.tag]?.setProp?.(node, name, value, prev) === true) {
+        // Handled by the element's extension.
+      } else if (name === "layout") viewPropsSetters.layout?.(view, value as any, prev as any)
       else if (name === "style") viewPropsSetters.style?.(view, value as any, prev as any)
       else if (name === "typography" && isLabel(node)) {
         setTypography(view as Label, value as NitroUi.Typography, prev as NitroUi.Typography)
@@ -149,7 +157,9 @@ export const make = (rootView: ViewSpec) => {
       // Text lives in the parent Label. Other text, such as the empty node a
       // blank view leaves, has nowhere to show.
       if (node.view === undefined) return refreshLabel(parent)
-      const parentView = parent.view!
+      const extension = extensions[parent.tag]
+      if (extension?.adoptChild !== undefined) return extension.adoptChild(parent, node)
+      const parentView = extension?.childContainer?.(parent) ?? parent.view!
       const before = nativeRefAt(parent, index + 1)
       const parentLayout = getViewLayoutNode(parentView)
       const childLayout = getViewLayoutNode(node.view)
@@ -188,12 +198,14 @@ export const make = (rootView: ViewSpec) => {
         node.tap = undefined
         view.setGestureRecognizers(undefined)
       }
+      extensions[node.tag]?.setEvents?.(node, handlers)
     },
     // After each render: let views apply batched props, then lay out.
     commit() {
       for (const view of dirty) view.afterUpdate()
       dirty.clear()
       performLayout()
+      for (const tag in extensions) extensions[tag]!.commit?.()
     }
   }
 
