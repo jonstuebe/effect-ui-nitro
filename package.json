@@ -13,7 +13,8 @@
     "react": "19.3.0",
     "app-sharesheet": "workspace:*",
     "app-clipboard": "workspace:*",
-    "app-permissions": "workspace:*"
+    "app-permissions": "workspace:*",
+    "app-camera": "workspace:*"
   },
   "workspaces": [
     "Modules/*"
