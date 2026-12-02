@@ -13,6 +13,22 @@ import "./elements/TextInputHost"
 import * as NitroUi from "./NitroUi"
 
 /**
+ * In debug builds, nitro-ui's dev client hides its "Loading JS bundle" overlay
+ * when React reports its first commit through the devtools hook
+ * (nitro-ui-bundler/src/client/index.ts). There is no React here, so we report
+ * the first render through that same hook. Release builds have no hook.
+ */
+const signalFirstRender = (): void => {
+  const hook = (globalThis as { __REACT_DEVTOOLS_GLOBAL_HOOK__?: { onCommitFiberRoot?: (...args: Array<unknown>) => void } })
+    .__REACT_DEVTOOLS_GLOBAL_HOOK__
+  try {
+    hook?.onCommitFiberRoot?.()
+  } catch {
+    // The hook's own React Refresh handler expects a fiber root; the overlay is already hidden by then.
+  }
+}
+
+/**
  * Mounts `component` in each window native opens. The component may only
  * require `NitroUi.Host`: a component that needs another service is a type
  * error here until that service is provided.
@@ -41,6 +57,7 @@ export const register = <Name extends string, Props, Model, Msg, Events>(
     )
     Effect.runFork(
       Renderer.mount(component, props, made.root).pipe(
+        Effect.tap(() => Effect.sync(signalFirstRender)),
         Effect.andThen(Effect.never),
         Effect.scoped,
         Effect.provideContext(services),
