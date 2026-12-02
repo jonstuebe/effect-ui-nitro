@@ -1,10 +1,28 @@
 {
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@main",
+    "app-audio": "workspace:*",
+    "app-biometrics": "workspace:*",
+    "app-camera": "workspace:*",
+    "app-clipboard": "workspace:*",
+    "app-filesystem": "workspace:*",
+    "app-haptics": "workspace:*",
+    "app-imagepicker": "workspace:*",
+    "app-keepawake": "workspace:*",
+    "app-location": "workspace:*",
+    "app-medialibrary": "workspace:*",
     "app-navigationlargetitle": "workspace:*",
+    "app-notifications": "workspace:*",
+    "app-permissions": "workspace:*",
+    "app-screenorientation": "workspace:*",
+    "app-securestore": "workspace:*",
+    "app-sensors": "workspace:*",
+    "app-sharesheet": "workspace:*",
     "app-textinputtraits": "workspace:*",
+    "app-video": "workspace:*",
     "effect": "^4.1.4",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-sqlite": "11.0.0-alpha.1",
     "nitro-ui-cli": "0.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-glass": "0.3.0",
@@ -29,7 +47,8 @@
     "app-keepawake": "workspace:*",
     "app-screenorientation": "workspace:*",
     "app-splashscreen": "workspace:*",
-    "app-trackingtransparency": "workspace:*"
+    "app-trackingtransparency": "workspace:*",
+    "react": "19.3.0"
   },
   "workspaces": [
     "Modules/*"

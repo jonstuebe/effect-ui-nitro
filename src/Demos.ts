@@ -30,6 +30,7 @@ import { KeepAwakeDemo } from "./demos/KeepAwake"
 import { ScreenOrientationDemo } from "./demos/ScreenOrientation"
 import { HoldLaunchSplash, SplashScreenDemo } from "./demos/SplashScreen"
 import { TrackingTransparencyDemo } from "./demos/TrackingTransparency"
+import { SqliteSpikeDemo } from "./demos/SqliteSpike"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 import { SignIn } from "./demos/TextInput"
@@ -37,7 +38,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications", "glass", "biometrics", "keepAwake", "screenOrientation", "splashScreen", "trackingTransparency"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications", "glass", "biometrics", "keepAwake", "screenOrientation", "splashScreen", "trackingTransparency", "sqliteSpike"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -82,7 +83,8 @@ const demos: { readonly [K in DemoId]: Demo } = {
   keepAwake: { title: "Keep Awake", detail: "Tags, a Subscription, and the screen kept on", presentation: "card" },
   screenOrientation: { title: "Screen Orientation", detail: "Live orientation, locks and unlock", presentation: "card" },
   splashScreen: { title: "Splash Screen", detail: "Hold the launch screen, then hide it with a fade", presentation: "card" },
-  trackingTransparency: { title: "Tracking Transparency", detail: "Ask to track, and the advertising ID", presentation: "card" }
+  trackingTransparency: { title: "Tracking Transparency", detail: "Ask to track, and the advertising ID", presentation: "card" },
+  sqliteSpike: { title: "SQLite Spike", detail: "nitro-sqlite alpha: sync, async, listener", presentation: "card" }
 }
 
 const order = DemoId.literals
@@ -183,6 +185,8 @@ export const Demos = NitroUi.component({
           return SplashScreenDemo(h, {})
         case "trackingTransparency":
           return TrackingTransparencyDemo(h, {})
+        case "sqliteSpike":
+          return SqliteSpikeDemo(h, {})
       }
     }
     return Stack.view(h, model.stack, {
