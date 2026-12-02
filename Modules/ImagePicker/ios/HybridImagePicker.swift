@@ -1,6 +1,7 @@
 internal import AVFoundation
 internal import Foundation
 internal import NitroModules
+internal import Photos
 internal import PhotosUI
 internal import UIKit
 internal import UniformTypeIdentifiers
@@ -22,7 +23,9 @@ final class HybridImagePicker: HybridImagePickerSpec {
   func launchImageLibrary(options: LibraryOptions) throws -> any Promise<PickerResult> {
     let presenter = try Self.presenter(busy: pending != nil)
 
-    var configuration = PHPickerConfiguration()
+    // With the shared library, results carry their asset identifier, which
+    // gives the original file name when the app can read the library.
+    var configuration = PHPickerConfiguration(photoLibrary: .shared())
     switch options.mediaTypes {
     case .images: configuration.filter = .images
     case .videos: configuration.filter = .videos
@@ -126,7 +129,7 @@ private final class LibraryDelegate: NSObject, PHPickerViewControllerDelegate {
     var failure: Error?
     for (index, result) in results.enumerated() {
       group.enter()
-      Self.load(result.itemProvider, quality: quality) { outcome in
+      Self.load(result.itemProvider, assetIdentifier: result.assetIdentifier, quality: quality) { outcome in
         lock.lock()
         switch outcome {
         case .success(let asset): assets[index] = asset
@@ -147,6 +150,7 @@ private final class LibraryDelegate: NSObject, PHPickerViewControllerDelegate {
 
   private static func load(
     _ provider: NSItemProvider,
+    assetIdentifier: String?,
     quality: Double,
     completion: @escaping (Result<PickedAsset, Error>) -> Void
   ) {
@@ -161,15 +165,42 @@ private final class LibraryDelegate: NSObject, PHPickerViewControllerDelegate {
         return
       }
       do {
+        let originalName = originalFileName(assetIdentifier: assetIdentifier, isVideo: isVideo)
         let asset = isVideo
-          ? try MediaFiles.copyVideo(from: url, suggestedName: name)
-          : try MediaFiles.copyImage(from: url, suggestedName: name, quality: quality)
+          ? try MediaFiles.copyVideo(from: url, originalName: originalName, suggestedName: name)
+          : try MediaFiles.copyImage(from: url, originalName: originalName, suggestedName: name, quality: quality)
         completion(.success(asset))
       } catch {
         completion(.failure(error))
       }
     }
   }
+}
+
+extension LibraryDelegate {
+  /// The asset's original file name (`IMG_0005.JPG`), as expo-image-picker
+  /// reports it. Only read when the app already has library access: asking
+  /// Photos without it would prompt, and the picker itself needs none.
+  /// `suggestedName` has no extension, and the picker's file names it
+  /// after its type (`IMG_0005.jpeg`), so this is the only source of the
+  /// original.
+  fileprivate static func originalFileName(assetIdentifier: String?, isVideo: Bool) -> String? {
+    guard let assetIdentifier else { return nil }
+    let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+    guard status == .authorized || status == .limited else { return nil }
+    guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject else {
+      return nil
+    }
+    let resources = PHAssetResource.assetResources(for: asset)
+    // The unedited resource: an edit's is named FullSizeRender.
+    let types: [PHAssetResourceType] = isVideo ? [.video, .fullSizeVideo] : [.photo, .fullSizePhoto]
+    let resource = types.lazy.compactMap { type in resources.first { $0.type == type } }.first ?? resources.first
+    return resource?.originalFilename.nilIfEmpty
+  }
+}
+
+private extension String {
+  var nilIfEmpty: String? { isEmpty ? nil : self }
 }
 
 private final class CameraDelegate: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {

@@ -1,11 +1,13 @@
 package com.margelo.nitro.app.imagepicker
 
+import android.content.ContentUris
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.exifinterface.media.ExifInterface
@@ -108,8 +110,35 @@ internal object MediaFiles {
     return if (degrees % 180 != 0) height to width else width to height
   }
 
+  /**
+   * The picked file's original name. The system photo picker hides it: its
+   * DISPLAY_NAME is the MediaStore id plus an extension (`22.jpg`). For a
+   * local item that id is the MediaStore row, so with the media permission
+   * (the Media Library asks for it) the real name is read from there.
+   */
   private fun displayName(context: Context, uri: Uri): String? =
-    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-      if (cursor.moveToFirst()) cursor.getString(0) else null
+    mediaStoreDisplayName(context, uri) ?: queryDisplayName(context, uri, OpenableColumns.DISPLAY_NAME)
+
+  private fun mediaStoreDisplayName(context: Context, uri: Uri): String? {
+    val segments = uri.pathSegments
+    val isLocalPickerItem = uri.authority == MediaStore.AUTHORITY && segments.contains(LOCAL_PICKER_AUTHORITY)
+    val id = uri.lastPathSegment?.toLongOrNull()
+    if (!isLocalPickerItem || id == null) return null
+    val row = ContentUris.withAppendedId(MediaStore.Files.getContentUri("external"), id)
+    // Without the permission this throws or finds nothing: fall back to the picker's name.
+    return try {
+      queryDisplayName(context, row, MediaStore.MediaColumns.DISPLAY_NAME)
+    } catch (_: SecurityException) {
+      null
+    } catch (_: IllegalArgumentException) {
+      null
     }
+  }
+
+  private fun queryDisplayName(context: Context, uri: Uri, column: String): String? =
+    context.contentResolver.query(uri, arrayOf(column), null, null, null)?.use { cursor ->
+      if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() } else null
+    }
+
+  private const val LOCAL_PICKER_AUTHORITY = "com.android.providers.media.photopicker"
 }
