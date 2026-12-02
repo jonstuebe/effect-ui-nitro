@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "imagepicker"
+  ],
+  "apple": {
+    "moduleName": "ImagePicker"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "imagepicker"
+    ],
+    "cxxLibName": "ImagePicker"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

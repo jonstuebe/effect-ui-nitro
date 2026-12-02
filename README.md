@@ -167,6 +167,23 @@ ClickedTakePicture: ($) =>
 ```
 
 The camera runs while the view is on screen and stops when its screen is covered or closed. `ready` fires each time the preview starts showing frames: on mount, after switching `facing`, and on coming back. `mountError`'s `code` is `unavailable` (no camera facing that way; the iOS simulator has none), `permission` (not granted when the view started; a view that started without permission stays stopped, so remount it, for example with a `key`, once it's granted), or `configuration` (the system refused the camera or it failed while running). `TakePicture` takes the camera with `.id(...)` (default `"default"`) and a JPEG `quality` from 0 to 1, and writes the picture to the cache directory, returning its `file://` URI and upright size in pixels. `zoom` runs from 0 to 1: `setLinearZoom` on Android, the wide camera's zoom factor up to 10x on iOS. The iOS file keeps the sensor's pixels with an EXIF orientation (viewers turn it upright); Android rotates the pixels. Neither mirrors front-camera pictures. Barcode scanning, video recording, the torch, `animateShutter`, `pictureSize`, base64 and EXIF output, and Expo's `PictureRef` aren't ported. `src/demos/Camera.ts` shows permission, the preview with flip, flash and zoom, a picture, the simulator's `unavailable` error, and a typed failure.
+## Image picker
+
+Picking photos and videos after `expo-image-picker`, in the app-local `Modules/ImagePicker`. The library picker is `PHPickerViewController` on iOS and the photo picker (`ActivityResultContracts.PickVisualMedia`, which falls back to the document picker on devices without one) on Android; neither needs a permission. The camera is `UIImagePickerController` on iOS and the camera app through `ActivityResultContracts.TakePicture` on Android, writing to a `FileProvider` the app's manifest declares. `src/effect-ui-nitro/ImagePicker.ts` wraps them as two `Command.Service`s, `LaunchImageLibrary` and `LaunchCamera`, which `NitroApp` provides, and exports `launchImageLibrary` and `launchCamera` as plain Effects:
+
+```ts
+ClickedPick: ($) =>
+  $.run(ImagePicker.LaunchImageLibrary.make({ mediaTypes: "all", allowsMultipleSelection: true, selectionLimit: 3 }).pipe(
+    Command.match({
+      onSuccess: ({ canceled, assets }) => Message.Picked({ canceled, assets }),
+      onFailure: ({ reason }) => Message.Failed({ reason })
+    })
+  ))
+```
+
+Each asset is copied into the app's cache directory and has a `file://` `uri`, `width` and `height` (upright, with EXIF or video rotation applied), `type` (`image` or `video`), `fileName`, `fileSize`, `mimeType` and, for a video, `duration` in milliseconds. Cancelling succeeds with `canceled: true` and no assets. `LaunchCamera` asks for the camera permission through `Permissions` first and fails with `CameraPermissionDenied` (carrying the `PermissionResponse`) when it's refused; bad options, a picker already open or no camera fail with `ImagePickerFailed`. `h.image` shows a picked image from its `uri`: file URIs go through nitro-ui's `ImageFactory.loadFromFileAsync`, decoded at full size.
+
+`quality` below 1 re-encodes images as JPEG; at 1 (the default) the original file is copied, so an iPhone photo stays HEIC. Videos are always copied unchanged. Left out from Expo: editing and cropping, live photos, base64 and EXIF output, recording video with the camera, and the legacy Android picker option. The iOS simulator has no camera, so `Take a photo` fails there with "This device has no camera."; the Android emulator's virtual camera works. On Android the photo picker caps multiple selection at the system's limit, and on iOS `fileName` is the picker's suggested name plus the file's extension. `src/demos/ImagePicker.ts` covers each picker, cancel, the denied camera and a typed failure, showing results as text.
 
 ## Not done yet
 
