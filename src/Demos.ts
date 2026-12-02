@@ -14,6 +14,7 @@ import { ScrollList } from "./demos/ScrollList"
 import { SecureStoreDemo } from "./demos/SecureStore"
 import { ShareDemo } from "./demos/Share"
 import { ClipboardDemo } from "./demos/Clipboard"
+import { PermissionsDemo } from "./demos/Permissions"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 import { SignIn } from "./demos/TextInput"
@@ -21,7 +22,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -50,7 +51,8 @@ const demos: { readonly [K in DemoId]: Demo } = {
   tabs: { title: "Tabs", detail: "Native tab bar with kept state", presentation: "fullSheet" },
   clipboard: { title: "Clipboard", detail: "Copy, check and paste, with change events", presentation: "card" },
   fileSystem: { title: "File System", detail: "Read, write, list and download files", presentation: "card" },
-  secureStore: { title: "Secure Store", detail: "Encrypted key-value storage, as Commands", presentation: "card" }
+  secureStore: { title: "Secure Store", detail: "Encrypted key-value storage, as Commands", presentation: "card" },
+  permissions: { title: "Permissions", detail: "Check, request and Settings, for every kind", presentation: "card" }
 }
 
 const order = DemoId.literals
@@ -118,6 +120,8 @@ export const Demos = NitroUi.component({
           return FileSystemDemo(h, {})
         case "secureStore":
           return SecureStoreDemo(h, {})
+        case "permissions":
+          return PermissionsDemo(h, {})
       }
     }
     return Stack.view(h, model.stack, {

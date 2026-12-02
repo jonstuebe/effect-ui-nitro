@@ -32,6 +32,18 @@
 			</array>
 		</dict>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>The Permissions demo asks for the camera to show how the prompt works.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The Permissions demo asks for the microphone to show how the prompt works.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>The Permissions demo asks for your photo library to show how the prompt works.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>The Permissions demo asks to add photos to show how the prompt works.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>The Permissions demo asks for your location to show how the prompt works.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>The Permissions demo asks for background location to show how the prompt works.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>NSFaceIDUsageDescription</key>
