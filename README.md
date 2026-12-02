@@ -315,6 +315,20 @@ Glass.container(h).spacing(24).layout({ flexDirection: "row", gap: 6 }).children
 
 On Android and on iOS before 26 the glass views are plain views. Check `Glass.isSupported` and give them a fallback background. The "Liquid Glass" demo shows a glass card and three shapes that merge and spread over a photo.
 
+## Biometrics
+
+Biometric authentication after `expo-local-authentication`, in the app-local `Modules/Biometrics`: `LocalAuthentication`'s `LAContext` on iOS (Face ID, Touch ID, Optic ID), androidx `BiometricPrompt` and `BiometricManager` on Android. `src/effect-ui-nitro/Biometrics.ts` wraps it as Commands, `Authenticate`, `CancelAuthenticate`, `HasHardware`, `IsEnrolled`, `SupportedAuthenticationTypes` and `GetEnrolledLevel`, which `NitroApp` provides, and as plain Effects (`authenticate`, `getEnrolledLevel`, ...). `Authenticate` fails with a tagged error: `UserCancel`, `SystemCancel`, `AppCancel`, `UserFallback`, `NotEnrolled`, `NotAvailable`, `Lockout`, `PasscodeNotSet`, `AuthenticationFailed`, `Timeout`, or `Failed { reason }` for the rest:
+
+```ts
+ClickedSignIn: ($) =>
+  $.run(Biometrics.Authenticate.make({ promptMessage: "Sign in", disableDeviceFallback: true }).pipe(Command.match({
+    onSuccess: () => Message.SignedIn(),
+    onFailure: (error) => error._tag === "UserFallback" ? Message.ShowPasswordForm() : Message.Failed({ error: error._tag })
+  })))
+```
+
+By default the device passcode is the fallback after failed attempts (`.deviceOwnerAuthentication`, `BIOMETRIC_WEAK | DEVICE_CREDENTIAL`); `disableDeviceFallback` allows biometrics only. `fallbackLabel` is iOS's fallback button, which then fails with `UserFallback`; `biometricsSecurityLevel` (`weak` or `strong`, Class 2 or 3) and `requireConfirmation` are Android only. One prompt opens at a time; a second fails with `AppCancel`. `CancelAuthenticate`, or interrupting `authenticate`, closes the prompt with `AppCancel` on both platforms: iOS invalidates the `LAContext`, which Expo doesn't do. A face or finger that doesn't match fails with `AuthenticationFailed` on iOS; Android's prompt lets the person retry until `Lockout`. iOS biometrics are all `biometricStrong`. iOS needs `NSFaceIDUsageDescription` in `ios/NitroUI/Info.plist` (without it a Face ID prompt fails with `NotAvailable` instead of crashing), and Android `USE_BIOMETRIC` in the manifest. Not ported: Android's prompt subtitle and description, and crypto-bound authentication (`SecureStore`'s `requireAuthentication` does that). `src/demos/Biometrics.ts` checks the device, authenticates with and without the passcode fallback, cancels from the app, and shows the typed failures.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.

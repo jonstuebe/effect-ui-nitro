@@ -24,7 +24,8 @@
     "app-audio": "workspace:*",
     "app-video": "workspace:*",
     "app-location": "workspace:*",
-    "app-notifications": "workspace:*"
+    "app-notifications": "workspace:*",
+    "app-biometrics": "workspace:*"
   },
   "workspaces": [
     "Modules/*"

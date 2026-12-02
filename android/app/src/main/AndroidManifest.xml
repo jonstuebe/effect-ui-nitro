@@ -17,6 +17,8 @@
   <!-- Notifications: re-arm scheduled ones after a reboot, and deliver them on time where Android allows exact alarms. -->
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+  <!-- Biometrics: BiometricPrompt. -->
+  <uses-permission android:name="android.permission.USE_BIOMETRIC" />
   <application android:label="@string/app_name" android:theme="@style/NitroUITheme">
     <activity android:name=".MainActivity" android:enableOnBackInvokedCallback="true" android:exported="true" android:launchMode="singleTask">
       <intent-filter>

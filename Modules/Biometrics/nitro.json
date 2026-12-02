@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "biometrics"
+  ],
+  "apple": {
+    "moduleName": "Biometrics"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "biometrics"
+    ],
+    "cxxLibName": "Biometrics"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
