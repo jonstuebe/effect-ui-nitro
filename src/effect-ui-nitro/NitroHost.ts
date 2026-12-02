@@ -32,7 +32,8 @@ export interface ExtensionContext {
  * it doesn't. `commit` runs at the start of every commit, before layout.
  */
 export interface ElementExtension {
-  readonly create: (tag: string, context: ExtensionContext) => NitroNode
+  /** `props` are the element's first props, for options fixed at construction. */
+  readonly create: (tag: string, context: ExtensionContext, props: Readonly<Record<string, unknown>>) => NitroNode
   readonly setProp?: (node: NitroNode, name: string, value: unknown, context: ExtensionContext) => boolean
   readonly remove?: (node: NitroNode, context: ExtensionContext) => void
   readonly commit?: (context: ExtensionContext) => void
@@ -167,15 +168,15 @@ export const make = (rootView: ViewSpec, rootController?: ViewController) => {
 
   const host: Renderer.Host<NitroNode> = {
     elements: [NitroUi.name],
-    controlled: new Set(),
+    controlled: new Set(["value"]),
     runsMounts: false,
 
-    createElement(tag) {
+    createElement(tag, props) {
       if (tag === "view") return new NitroNode(tag, Application.createView())
       if (tag === "text") return new NitroNode(tag, new Label())
       if (tag === "image") return new NitroNode(tag, ImageHost.create())
       const extension = extensions.get(tag)
-      if (extension !== undefined) return extension.create(tag, context)
+      if (extension !== undefined) return extension.create(tag, context, props)
       throw new Error(`<${tag}> has no nitro-ui view`)
     },
     createText(text) {

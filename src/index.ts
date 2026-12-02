@@ -5,6 +5,7 @@ import { ImageDemo } from "./demos/Image"
 import { ScrollList } from "./demos/ScrollList"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
+import { SignIn } from "./demos/TextInput"
 
 const demos = {
   counter: () => NitroApp.register(Counter, {}),
@@ -12,7 +13,8 @@ const demos = {
   image: () => NitroApp.register(ImageDemo, {}),
   scrollList: () => NitroApp.register(ScrollList, {}),
   stack: () => NitroApp.register(StackNavigation, {}),
-  tabs: () => NitroApp.register(TabsDemo, {})
+  tabs: () => NitroApp.register(TabsDemo, {}),
+  textInput: () => NitroApp.register(SignIn, {})
 }
 
 // Flip to pick a demo screen. Counter is the default.
