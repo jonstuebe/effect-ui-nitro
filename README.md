@@ -315,6 +315,16 @@ Glass.container(h).spacing(24).layout({ flexDirection: "row", gap: 6 }).children
 
 On Android and on iOS before 26 the glass views are plain views. Check `Glass.isSupported` and give them a fallback background. The "Liquid Glass" demo shows a glass card and three shapes that merge and spread over a photo.
 
+## Keep awake
+
+nitro-ui has no keep-awake API, so `Modules/KeepAwake` is an app-local Nitro module modelled on `expo-keep-awake`: `UIApplication.isIdleTimerDisabled` on iOS, `FLAG_KEEP_SCREEN_ON` on the Activity's window on Android. As in Expo, several tags can be active at once and the screen stays awake while any is. `src/effect-ui-nitro/KeepAwake.ts` has the Subscription form, Effect UI's `useKeepAwake`: return `KeepAwake.subscription(tag)` from `subscriptions` and the tag is held for exactly as long as it's returned:
+
+```ts
+subscriptions: ($) => [$.model.playing && KeepAwake.subscription("player")]
+```
+
+For a tag a component turns on and off itself there are the `Activate` and `Deactivate` Commands (and `GetState`), failing with `KeepAwakeFailed`, provided by `NitroApp` as `KeepAwake.layer`; `KeepAwake.onChange` sends the active tags and the platform's flag, read back, on each change. The same actions are plain Effects (`KeepAwake.activate(tag)`, `deactivate`, `getState`). Deactivating a tag that isn't active fails, where Expo ignores it, so a mistyped tag shows up. Tags are per process and shared, so a `Deactivate` of a Subscription's tag releases it under the Subscription: give each place its own tag. A Command's tag outlives the component that activated it until something deactivates it. Android sets the flag again when the Activity is recreated, and fails to activate when there's no Activity; iOS disables the idle timer again each time the app becomes active, in case something else re-enabled it. A JS reload releases every tag. `src/demos/KeepAwake.ts` toggles two tags, holds a third with the Subscription, reads the state back, and fails on an inactive and an empty tag.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
