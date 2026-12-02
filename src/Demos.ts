@@ -10,6 +10,7 @@ import { Counter } from "./Counter"
 import { EnvironmentDemo } from "./demos/Environment"
 import { ImageDemo } from "./demos/Image"
 import { ScrollList } from "./demos/ScrollList"
+import { ShareDemo } from "./demos/Share"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 import { SignIn } from "./demos/TextInput"
@@ -17,7 +18,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "stack", "tabs"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -41,6 +42,7 @@ const demos: { readonly [K in DemoId]: Demo } = {
   textInput: { title: "Text Input", detail: "Controlled fields and the keyboard", presentation: "card" },
   image: { title: "Image", detail: "Remote, bundled and SF Symbol images", presentation: "card" },
   environment: { title: "Environment", detail: "Safe area, color scheme, window size", presentation: "card" },
+  share: { title: "Share", detail: "The native share sheet, as a Command", presentation: "card" },
   stack: { title: "Stack Navigation", detail: "Push, pop and native back", presentation: "sheet" },
   tabs: { title: "Tabs", detail: "Native tab bar with kept state", presentation: "fullSheet" }
 }
@@ -98,6 +100,8 @@ export const Demos = NitroUi.component({
           return ImageDemo(h, {})
         case "environment":
           return EnvironmentDemo(h, {})
+        case "share":
+          return ShareDemo(h, {})
         case "stack":
           return StackNavigation(h, {})
         case "tabs":
