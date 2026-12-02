@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "textinputtraits"
+  ],
+  "apple": {
+    "moduleName": "TextInputTraits"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "textinputtraits"
+    ],
+    "cxxLibName": "TextInputTraits"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

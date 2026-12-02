@@ -5,6 +5,7 @@ import { Component, View } from "@effect/ui"
 import { Context } from "effect"
 import type { SharedStyleProps, TextProps, ViewProps } from "nitro-ui-renderer"
 import type { NitroNode } from "./NitroHost"
+import { TextInputElement, type TextInputEvents } from "./elements/TextInput"
 
 /** nitro-ui's layout props (flex, padding, margins...). */
 export type Layout = NonNullable<ViewProps["layout"]>
@@ -106,6 +107,7 @@ export class TextElement<
 export interface Tags<Msg> {
   readonly view: View.Shorthand<ViewElement<Msg, never, Events, "view">>
   readonly text: View.Shorthand<TextElement<Msg, never, Events, "text">>
+  readonly textInput: TextInputElement<Msg, never, TextInputEvents, "textInput">
 }
 
 /** Operations a Command can run on a mounted node. */
@@ -131,7 +133,8 @@ export const name = "nitro"
 
 export const tags = {
   view: View.shorthand(new ViewElement("view")),
-  text: View.shorthand(new TextElement("text"))
+  text: View.shorthand(new TextElement("text")),
+  textInput: new TextInputElement("textInput")
 }
 
 export const vocabulary: View.Vocabulary<Elements> = {

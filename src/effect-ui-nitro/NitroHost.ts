@@ -14,6 +14,7 @@ import {
 } from "nitro-ui-renderer"
 import { Label } from "nitro-ui-renderer/hybrids"
 import * as NitroUi from "./NitroUi"
+import * as TextInputHost from "./elements/TextInputHost"
 
 /**
  * A node of the tree Effect UI renders. Elements own a native view. Text
@@ -112,10 +113,11 @@ export const make = (rootView: ViewSpec) => {
 
   const host: Renderer.Host<NitroNode> = {
     elements: [NitroUi.name],
-    controlled: new Set(),
+    controlled: new Set(["value"]),
     runsMounts: false,
 
-    createElement(tag) {
+    createElement(tag, props) {
+      if (tag === TextInputHost.tag) return TextInputHost.attach(new NitroNode(tag, TextInputHost.createView(props)), requestLayout)
       if (tag === "view") return new NitroNode(tag, Application.createView())
       if (tag === "text") return new NitroNode(tag, new Label())
       throw new Error(`<${tag}> has no nitro-ui view`)
@@ -134,7 +136,8 @@ export const make = (rootView: ViewSpec) => {
       if (view === undefined) return
       const prev = node.props[name]
       node.props[name] = value
-      if (name === "layout") viewPropsSetters.layout?.(view, value as any, prev as any)
+      if (node.tag === TextInputHost.tag && TextInputHost.setProp(node, name, value, prev)) dirty.add(view)
+      else if (name === "layout") viewPropsSetters.layout?.(view, value as any, prev as any)
       else if (name === "style") viewPropsSetters.style?.(view, value as any, prev as any)
       else if (name === "typography" && isLabel(node)) {
         setTypography(view as Label, value as NitroUi.Typography, prev as NitroUi.Typography)

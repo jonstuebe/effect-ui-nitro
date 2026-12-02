@@ -3,6 +3,7 @@
 import { type Component, Renderer } from "@effect/ui"
 import { Context, Effect } from "effect"
 import { Application, ViewController, Window } from "nitro-ui-renderer"
+import * as Keyboard from "./Keyboard"
 import * as NitroHost from "./NitroHost"
 import * as NitroUi from "./NitroUi"
 
@@ -21,7 +22,11 @@ export const register = <Name extends string, Props, Model, Msg, Events>(
     const made = NitroHost.make(controller.view)
     controller.addOnSizeChangedListener(made.requestLayout)
     const services = Context.make(Renderer.Renderer, { host: made.host }).pipe(
-      Context.add(NitroUi.Host, made.operations)
+      Context.add(NitroUi.Host, made.operations),
+      Context.add(Keyboard.KeyboardInsets, {
+        current: () => controller.keyboardInset,
+        listen: (listener) => controller.addOnKeyboardInsetChangedListener(listener).remove
+      })
     )
     Effect.runFork(
       Renderer.mount(component, props, made.root).pipe(
