@@ -36,6 +36,7 @@ import { MailDemo } from "./demos/Mail"
 import { SMSDemo } from "./demos/SMS"
 import { CalendarDemo } from "./demos/Calendar"
 import { BluetoothDemo } from "./demos/Bluetooth"
+import { SvgDemo } from "./demos/Svg"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 import { SignIn } from "./demos/TextInput"
@@ -43,7 +44,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications", "glass", "biometrics", "keepAwake", "screenOrientation", "splashScreen", "trackingTransparency", "sqliteSpike", "statusBar", "mail", "sms", "calendar", "bluetooth"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications", "glass", "biometrics", "keepAwake", "screenOrientation", "splashScreen", "trackingTransparency", "sqliteSpike", "statusBar", "mail", "sms", "calendar", "bluetooth", "svg"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -94,7 +95,8 @@ const demos: { readonly [K in DemoId]: Demo } = {
   mail: { title: "Mail", detail: "Compose an email, with HTML and attachments", presentation: "card" },
   sms: { title: "SMS", detail: "Compose a text, with recipients and an image", presentation: "card" },
   calendar: { title: "Calendar", detail: "Calendars, events and the system event editor", presentation: "card" },
-  bluetooth: { title: "Bluetooth", detail: "BLE state, scan, connect, services and reads", presentation: "card" }
+  bluetooth: { title: "Bluetooth", detail: "BLE state, scan, connect, services and reads", presentation: "card" },
+  svg: { title: "SVG", detail: "Inline, remote and file SVG, tint, errors, shapes", presentation: "card" }
 }
 
 const order = DemoId.literals
@@ -207,6 +209,8 @@ export const Demos = NitroUi.component({
           return CalendarDemo(h, {})
         case "bluetooth":
           return BluetoothDemo(h, {})
+        case "svg":
+          return SvgDemo(h, {})
       }
     }
     return Stack.view(h, model.stack, {
