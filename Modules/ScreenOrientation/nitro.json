@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "screenorientation"
+  ],
+  "apple": {
+    "moduleName": "ScreenOrientation"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "screenorientation"
+    ],
+    "cxxLibName": "ScreenOrientation"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
