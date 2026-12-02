@@ -23,12 +23,17 @@ export const register = <Name extends string, Props, Model, Msg, Events>(
 ): void => {
   Application.registerRoot((scene) => {
     const controller = new ViewController()
-    controller.view.setBackgroundColor(0xffffffff)
-    const made = NitroHost.make(controller.view, controller)
+    // The window comes first: nitro-ui only knows the color scheme once the
+    // app's first window exists, and the host paints with it from the start.
+    const window = new Window(scene, controller)
+    ImageHost.setDisplayScale(window.screen.displayScale)
+    const environment = NitroEnvironment.fromController(controller)
+    // The host paints the root background and default text for the current scheme.
+    const made = NitroHost.make(controller.view, controller, environment.colorScheme)
     controller.addOnSizeChangedListener(made.requestLayout)
     const services = Context.make(Renderer.Renderer, { host: made.host }).pipe(
       Context.add(NitroUi.Host, made.operations),
-      Context.add(NitroEnvironment.Environment, NitroEnvironment.fromController(controller)),
+      Context.add(NitroEnvironment.Environment, environment),
       Context.add(Keyboard.KeyboardInsets, {
         current: () => controller.keyboardInset,
         listen: (listener) => controller.addOnKeyboardInsetChangedListener(listener).remove
@@ -42,8 +47,6 @@ export const register = <Name extends string, Props, Model, Msg, Events>(
         Effect.tapCause(Effect.logError)
       )
     )
-    const window = new Window(scene, controller)
-    ImageHost.setDisplayScale(window.screen.displayScale)
     return window
   })
 }

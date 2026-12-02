@@ -10,6 +10,7 @@ import type { ListProps } from "nitro-ui-renderer"
 import type { NitroNode } from "../NitroHost"
 import type * as NitroUi from "../NitroUi"
 import { vocabularyName } from "./Extension"
+import type { Themed } from "../Color"
 
 /** nitro-ui's List props that aren't about data. */
 export type ListOptions =
@@ -75,12 +76,12 @@ export class ListElement<
     return this.prop("layout", layout)
   }
 
-  style(style: NitroUi.Style): this {
+  style(style: Themed<NitroUi.Style>): this {
     return this.prop("style", style)
   }
 
   /** `horizontal` is read once, when the list is created: change its key to switch. */
-  listProps(props: ListOptions): this {
+  listProps(props: Themed<ListOptions>): this {
     return this.prop("listProps", props)
   }
 

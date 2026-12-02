@@ -9,6 +9,7 @@ import * as Image from "./elements/Image"
 import { ListElement, type ListEvents } from "./elements/List"
 import { ScrollViewElement, type ScrollViewEvents } from "./elements/ScrollView"
 import { TextInputElement, type TextInputEvents } from "./elements/TextInput"
+import type { Themed } from "./Color"
 
 /** nitro-ui's layout props (flex, padding, margins...). */
 export type Layout = NonNullable<ViewProps["layout"]>
@@ -65,7 +66,7 @@ export class ViewElement<
     return this.prop("layout", layout)
   }
 
-  style(style: Style): this {
+  style(style: Themed<Style>): this {
     return this.prop("style", style)
   }
 
@@ -90,11 +91,11 @@ export class TextElement<
     return this.prop("layout", layout)
   }
 
-  style(style: Style): this {
+  style(style: Themed<Style>): this {
     return this.prop("style", style)
   }
 
-  typography(typography: Typography): this {
+  typography(typography: Themed<Typography>): this {
     return this.prop("typography", typography)
   }
 

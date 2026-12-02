@@ -4,6 +4,7 @@ import { View } from "@effect/ui"
 import type { ImageProps, ImageStyleProps, ViewProps } from "nitro-ui-renderer"
 import type { Image as NativeImage, ImageLoader } from "nitro-ui-renderer/hybrids"
 import type { NitroNode } from "../NitroHost"
+import type { Themed } from "../Color"
 
 /** nitro-ui's layout props (flex, width, margins...). */
 export type ImageLayout = NonNullable<ViewProps["layout"]>
@@ -94,7 +95,7 @@ export class ImageElement<
     return this.prop("layout", layout)
   }
 
-  style(style: ImageStyle): this {
+  style(style: Themed<ImageStyle>): this {
     return this.prop("style", style)
   }
 

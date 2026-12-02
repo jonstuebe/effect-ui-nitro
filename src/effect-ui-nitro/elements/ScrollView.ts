@@ -5,6 +5,7 @@ import type { ScrollViewProps } from "nitro-ui-renderer"
 import type { NitroNode } from "../NitroHost"
 import type * as NitroUi from "../NitroUi"
 import { vocabularyName } from "./Extension"
+import type { Themed } from "../Color"
 
 /** nitro-ui's ScrollView props, plus the axis to scroll along. */
 export type ScrollProps =
@@ -67,7 +68,7 @@ export class ScrollViewElement<
     return this.prop("layout", layout)
   }
 
-  style(style: NitroUi.Style): this {
+  style(style: Themed<NitroUi.Style>): this {
     return this.prop("style", style)
   }
 

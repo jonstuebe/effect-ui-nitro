@@ -6,6 +6,7 @@ import type { AutoCapitalize, KeyboardType, ReturnKeyType } from "app-textinputt
 import type { TextInputChange } from "nitro-ui-renderer"
 import type { NitroNode } from "../NitroHost"
 import type { Layout, Style } from "../NitroUi"
+import type { Themed } from "../Color"
 
 export type { AutoCapitalize, KeyboardType, ReturnKeyType } from "app-textinputtraits"
 
@@ -47,7 +48,7 @@ export class TextInputElement<
     return this.prop("layout", layout)
   }
 
-  style(style: Style): this {
+  style(style: Themed<Style>): this {
     return this.prop("style", style)
   }
 

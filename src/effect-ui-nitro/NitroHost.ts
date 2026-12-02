@@ -13,8 +13,10 @@ import {
   type ViewSpec
 } from "nitro-ui-renderer"
 import { Label, type ViewController } from "nitro-ui-renderer/hybrids"
+import * as Color from "./Color"
 import * as NitroUi from "./NitroUi"
 import * as ImageHost from "./elements/ImageHost"
+import type { ColorSchemeName, Source } from "./NitroEnvironment"
 
 /**
  * What an element module (such as `navigation/TabsHost.ts`) gets from the
@@ -24,6 +26,8 @@ export interface ExtensionContext {
   /** The controller of the window's root view. */
   readonly rootController: ViewController | undefined
   readonly requestLayout: () => void
+  /** The window's color scheme now. Color props arrive already resolved. */
+  readonly colorScheme: () => ColorSchemeName
 }
 
 /**
@@ -72,7 +76,12 @@ export const registerElement = (tag: string, extension: ElementExtension): void 
 export class NitroNode {
   parent: NitroNode | undefined = undefined
   readonly children: Array<NitroNode> = []
+  /** Props as the view set them, `Color.DynamicColor`s included. */
   readonly props: Record<string, unknown> = {}
+  /** Props as native got them, each `Color.DynamicColor` resolved. */
+  readonly resolved: Record<string, unknown> = {}
+  /** Names of props that hold a `Color.DynamicColor`, to repaint when the scheme changes. */
+  readonly themed: Set<string> = new Set()
   events: Renderer.Events | undefined = undefined
   tap: TapGestureRecognizer | undefined = undefined
   constructor(
@@ -84,12 +93,18 @@ export class NitroNode {
 
 const isLabel = (node: NitroNode): boolean => node.tag === "text"
 
+// Typography after resolving: every color is a fixed nitro-ui color.
+type ResolvedTypography = Partial<Record<keyof NitroUi.Typography, any>>
+
+// Text with no color follows the scheme, as UILabel's default `label` color does.
+let defaultTextColor = processColor(Color.resolve(Color.system.label, "light"))
+
 const typographySetters: {
-  [K in keyof NitroUi.Typography]-?: (label: Label, value: NitroUi.Typography[K]) => void
+  [K in keyof NitroUi.Typography]-?: (label: Label, value: any) => void
 } = {
   fontSize: (label, v) => (label.fontSize = v ?? 17),
   fontWeight: (label, v) => (label.fontWeight = v ?? "regular"),
-  color: (label, v) => (label.color = v === undefined ? 0x000000ff : processColor(v)),
+  color: (label, v) => (label.color = v === undefined ? defaultTextColor : processColor(v)),
   textAlign: (label, v) => (label.textAlign = v),
   lineHeight: (label, v) => (label.lineHeight = v),
   numberOfLines: (label, v) => (label.numberOfLines = v ?? 0),
@@ -99,8 +114,8 @@ const typographySetters: {
 
 const setTypography = (
   label: Label,
-  next: NitroUi.Typography | undefined,
-  prev: NitroUi.Typography | undefined
+  next: ResolvedTypography | undefined,
+  prev: ResolvedTypography | undefined
 ) => {
   const keys = new Set([...Object.keys(prev ?? {}), ...Object.keys(next ?? {})])
   for (const key of keys) {
@@ -143,9 +158,44 @@ const detach = (node: NitroNode) => {
   nitroLayout.NLRemoveChild(getViewLayoutNode(parentView), getViewLayoutNode(node.view))
 }
 
-export const make = (rootView: ViewSpec, rootController?: ViewController) => {
+// Whether `node` is still attached under the window's root.
+const inTree = (node: NitroNode): boolean => {
+  let at: NitroNode | undefined = node
+  while (at !== undefined) {
+    if (at.tag === "root") return true
+    at = at.parent
+  }
+  return false
+}
+
+/**
+ * `colorScheme` is the window's light/dark source (`NitroEnvironment`'s);
+ * omitted, the host stays light.
+ */
+export const make = (
+  rootView: ViewSpec,
+  rootController?: ViewController,
+  colorScheme?: Source<ColorSchemeName>
+) => {
   const root = new NitroNode("root", rootView)
   const dirty = new Set<ViewSpec>()
+  let scheme: ColorSchemeName = "light"
+  try {
+    scheme = colorScheme?.get() ?? "light"
+  } catch {
+    // nitro-ui can't tell before the app's first window exists; stay light
+    // until the first change.
+  }
+  // Nodes with a dynamic color prop, and every text node (its default color
+  // follows the scheme). Pruned of removed nodes on each scheme change.
+  const themedNodes = new Set<NitroNode>()
+  const textNodes = new Set<NitroNode>()
+
+  const paintRoot = () => {
+    defaultTextColor = processColor(Color.resolve(Color.system.label, scheme))
+    rootView.setBackgroundColor(processColor(Color.resolve(Color.system.background, scheme)))
+  }
+  paintRoot()
 
   const performLayout = () => {
     const { width, height } = rootView.getFrame()
@@ -164,7 +214,63 @@ export const make = (rootView: ViewSpec, rootController?: ViewController) => {
     })
   }
 
-  const context: ExtensionContext = { rootController, requestLayout }
+  const context: ExtensionContext = { rootController, requestLayout, colorScheme: () => scheme }
+
+  // Sets one prop natively from its resolved value.
+  const apply = (node: NitroNode, name: string, value: unknown, prev: unknown) => {
+    const view = node.view!
+    if (node.tag === "image" && ImageHost.setProp(node, name, value, prev)) return void dirty.add(view)
+    const handled = extensions.get(node.tag)?.setProp?.(node, name, value, context) === true
+    if (handled) {
+      // An element module set it.
+    } else if (name === "layout") viewPropsSetters.layout?.(view, value as any, prev as any)
+    else if (name === "style") viewPropsSetters.style?.(view, value as any, prev as any)
+    else if (name === "typography" && isLabel(node)) {
+      setTypography(view as Label, value as ResolvedTypography, prev as ResolvedTypography)
+    }
+    dirty.add(view)
+  }
+
+  // Resolves a prop's colors in the current scheme and sets it if native's copy changed.
+  const resolveAndApply = (node: NitroNode, name: string) => {
+    const prev = node.resolved[name]
+    const { value, dynamic } = Color.resolveDeep(node.props[name], scheme)
+    node.resolved[name] = value
+    if (dynamic) {
+      node.themed.add(name)
+      themedNodes.add(node)
+    } else if (node.themed.delete(name) && node.themed.size === 0) {
+      themedNodes.delete(node)
+    }
+    if (value !== prev) apply(node, name, value, prev)
+  }
+
+  // A new scheme: repaint the root, every dynamic prop, and text using the default color.
+  const repaint = () => {
+    paintRoot()
+    for (const node of themedNodes) {
+      if (!inTree(node)) {
+        themedNodes.delete(node)
+        continue
+      }
+      for (const name of node.themed) resolveAndApply(node, name)
+    }
+    for (const node of textNodes) {
+      if (!inTree(node)) {
+        textNodes.delete(node)
+        continue
+      }
+      const typography = node.resolved.typography as ResolvedTypography | undefined
+      if (typography?.color === undefined) (node.view as Label).color = defaultTextColor
+      dirty.add(node.view!)
+    }
+    host.commit?.()
+  }
+  colorScheme?.listen((next) => {
+    if (next === scheme) return
+    scheme = next
+    repaint()
+  })
 
   const host: Renderer.Host<NitroNode> = {
     elements: [NitroUi.name],
@@ -173,7 +279,13 @@ export const make = (rootView: ViewSpec, rootController?: ViewController) => {
 
     createElement(tag, props) {
       if (tag === "view") return new NitroNode(tag, Application.createView())
-      if (tag === "text") return new NitroNode(tag, new Label())
+      if (tag === "text") {
+        const label = new Label()
+        label.color = defaultTextColor
+        const node = new NitroNode(tag, label)
+        textNodes.add(node)
+        return node
+      }
       if (tag === "image") return new NitroNode(tag, ImageHost.create())
       const extension = extensions.get(tag)
       if (extension !== undefined) return extension.create(tag, context, props)
@@ -191,18 +303,8 @@ export const make = (rootView: ViewSpec, rootController?: ViewController) => {
     setProp(node, name, value) {
       const view = node.view
       if (view === undefined) return
-      const prev = node.props[name]
       node.props[name] = value
-      if (node.tag === "image" && ImageHost.setProp(node, name, value, prev)) return void dirty.add(view)
-      const handled = extensions.get(node.tag)?.setProp?.(node, name, value, context) === true
-      if (handled) {
-        // An element module set it.
-      } else if (name === "layout") viewPropsSetters.layout?.(view, value as any, prev as any)
-      else if (name === "style") viewPropsSetters.style?.(view, value as any, prev as any)
-      else if (name === "typography" && isLabel(node)) {
-        setTypography(view as Label, value as NitroUi.Typography, prev as NitroUi.Typography)
-      }
-      dirty.add(view)
+      resolveAndApply(node, name)
     },
     insertBefore(parent, node, ref) {
       if (node.parent !== undefined) detach(node)

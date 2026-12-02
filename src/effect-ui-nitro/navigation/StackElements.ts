@@ -8,6 +8,7 @@ import type { NitroNode } from "../NitroHost"
 import * as NitroUi from "../NitroUi"
 // Registers the two tags' host handling.
 import { screenTag, stackTag } from "./StackHost"
+import type { Themed } from "../Color"
 
 /** Payload of a stack's `pop` event. */
 export interface PopPayload {
@@ -62,7 +63,7 @@ export class ScreenElement<
   declare readonly "~With"?: ScreenElement<Msg, R | this["~Add"]>
 
   /** The navigation bar and presentation options for this screen. */
-  options(options: ScreenOptions): this {
+  options(options: Themed<ScreenOptions>): this {
     return this.prop("options", options)
   }
 

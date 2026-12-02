@@ -26,6 +26,7 @@ import type { TabNavigationOptions } from "nitro-ui-navigation"
 import type { NitroNode } from "../NitroHost"
 import * as NitroUi from "../NitroUi"
 import { type NativeTabOptions, type SelectTabPayload, tabScreenTag, tabsTag } from "./TabsHost"
+import type { Themed } from "../Color"
 
 /** A tab: any member of a tagged union. A tab's identity is its `_tag`. */
 export interface Tab {
@@ -79,7 +80,7 @@ export class TabScreenElement<
 > extends View.ElementBuilder<Msg, R, E, NitroNode, Tag> {
   declare readonly "~With"?: TabScreenElement<Msg, R | this["~Add"], E, Tag>
 
-  options(options: TabOptions, fallbackTitle: string): this {
+  options(options: Themed<TabOptions>, fallbackTitle: string): this {
     const icon = options.tabBarIcon
     const native: NativeTabOptions = {
       title: options.title ?? fallbackTitle,
