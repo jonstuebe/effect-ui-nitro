@@ -12,9 +12,49 @@ import {
   viewPropsSetters,
   type ViewSpec
 } from "nitro-ui-renderer"
-import { Label } from "nitro-ui-renderer/hybrids"
+import { Label, type ViewController } from "nitro-ui-renderer/hybrids"
 import * as NitroUi from "./NitroUi"
-import { extensions } from "./elements/extensions"
+import * as ImageHost from "./elements/ImageHost"
+
+/**
+ * What an element module (such as `navigation/TabsHost.ts`) gets from the
+ * host it extends.
+ */
+export interface ExtensionContext {
+  /** The controller of the window's root view. */
+  readonly rootController: ViewController | undefined
+  readonly requestLayout: () => void
+}
+
+/**
+ * Host handling for a tag defined outside this file. `setProp` returns
+ * whether it handled the prop; the shared `layout`/`style` setters run when
+ * it doesn't. `commit` runs at the start of every commit, before layout.
+ */
+export interface ElementExtension {
+  readonly create: (tag: string, context: ExtensionContext) => NitroNode
+  readonly setProp?: (node: NitroNode, name: string, value: unknown, context: ExtensionContext) => boolean
+  readonly remove?: (node: NitroNode, context: ExtensionContext) => void
+  readonly commit?: (context: ExtensionContext) => void
+  /** The native view this element's children go in, when it isn't `node.view`. */
+  readonly childContainer?: (node: NitroNode) => ViewSpec
+  /**
+   * Takes a child that owns a view instead of attaching it natively. The
+   * child is already in `parent.children`.
+   */
+  readonly adoptChild?: (parent: NitroNode, child: NitroNode) => void
+  /** Releases a child `adoptChild` took. It's already out of `parent.children`. */
+  readonly releaseChild?: (parent: NitroNode, child: NitroNode) => void
+  /** Called after the element's handlers are stored in `node.events`. */
+  readonly setEvents?: (node: NitroNode, handlers: Renderer.Events["handlers"]) => void
+}
+
+const extensions = new Map<string, ElementExtension>()
+
+/** Registers host handling for an element tag. */
+export const registerElement = (tag: string, extension: ElementExtension): void => {
+  extensions.set(tag, extension)
+}
 
 /**
  * A node of the tree Effect UI renders. Elements own a native view. Text
@@ -86,14 +126,14 @@ const detach = (node: NitroNode) => {
   parent.children.splice(parent.children.indexOf(node), 1)
   node.parent = undefined
   if (node.view === undefined) return refreshLabel(parent)
-  const extension = extensions[parent.tag]
+  const extension = extensions.get(parent.tag)
   if (extension?.releaseChild !== undefined) return extension.releaseChild(parent, node)
   const parentView = extension?.childContainer?.(parent) ?? parent.view!
   parentView.removeChild(node.view)
   nitroLayout.NLRemoveChild(getViewLayoutNode(parentView), getViewLayoutNode(node.view))
 }
 
-export const make = (rootView: ViewSpec) => {
+export const make = (rootView: ViewSpec, rootController?: ViewController) => {
   const root = new NitroNode("root", rootView)
   const dirty = new Set<ViewSpec>()
 
@@ -114,16 +154,19 @@ export const make = (rootView: ViewSpec) => {
     })
   }
 
+  const context: ExtensionContext = { rootController, requestLayout }
+
   const host: Renderer.Host<NitroNode> = {
     elements: [NitroUi.name],
     controlled: new Set(),
     runsMounts: false,
 
-    createElement(tag, props) {
+    createElement(tag) {
       if (tag === "view") return new NitroNode(tag, Application.createView())
       if (tag === "text") return new NitroNode(tag, new Label())
-      const extension = extensions[tag]
-      if (extension !== undefined) return new NitroNode(tag, extension.create(props))
+      if (tag === "image") return new NitroNode(tag, ImageHost.create())
+      const extension = extensions.get(tag)
+      if (extension !== undefined) return extension.create(tag, context)
       throw new Error(`<${tag}> has no nitro-ui view`)
     },
     createText(text) {
@@ -140,8 +183,10 @@ export const make = (rootView: ViewSpec) => {
       if (view === undefined) return
       const prev = node.props[name]
       node.props[name] = value
-      if (extensions[node.tag]?.setProp?.(node, name, value, prev) === true) {
-        // Handled by the element's extension.
+      if (node.tag === "image" && ImageHost.setProp(node, name, value, prev)) return void dirty.add(view)
+      const handled = extensions.get(node.tag)?.setProp?.(node, name, value, context) === true
+      if (handled) {
+        // An element module set it.
       } else if (name === "layout") viewPropsSetters.layout?.(view, value as any, prev as any)
       else if (name === "style") viewPropsSetters.style?.(view, value as any, prev as any)
       else if (name === "typography" && isLabel(node)) {
@@ -157,7 +202,7 @@ export const make = (rootView: ViewSpec) => {
       // Text lives in the parent Label. Other text, such as the empty node a
       // blank view leaves, has nowhere to show.
       if (node.view === undefined) return refreshLabel(parent)
-      const extension = extensions[parent.tag]
+      const extension = extensions.get(parent.tag)
       if (extension?.adoptChild !== undefined) return extension.adoptChild(parent, node)
       const parentView = extension?.childContainer?.(parent) ?? parent.view!
       const before = nativeRefAt(parent, index + 1)
@@ -171,7 +216,10 @@ export const make = (rootView: ViewSpec) => {
         nitroLayout.NLInsertBefore(parentLayout, childLayout, getViewLayoutNode(before.view!))
       }
     },
-    remove: detach,
+    remove(node) {
+      extensions.get(node.tag)?.remove?.(node, context)
+      detach(node)
+    },
     parentOf: (node) => node.parent,
     nextOf(node) {
       const siblings = node.parent?.children
@@ -198,14 +246,14 @@ export const make = (rootView: ViewSpec) => {
         node.tap = undefined
         view.setGestureRecognizers(undefined)
       }
-      extensions[node.tag]?.setEvents?.(node, handlers)
+      extensions.get(node.tag)?.setEvents?.(node, handlers)
     },
     // After each render: let views apply batched props, then lay out.
     commit() {
+      for (const extension of extensions.values()) extension.commit?.(context)
       for (const view of dirty) view.afterUpdate()
       dirty.clear()
       performLayout()
-      for (const tag in extensions) extensions[tag]!.commit?.()
     }
   }
 
