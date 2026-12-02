@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "sms"
+  ],
+  "apple": {
+    "moduleName": "SMS"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "sms"
+    ],
+    "cxxLibName": "SMS"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

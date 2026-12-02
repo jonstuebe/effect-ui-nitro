@@ -23,6 +23,7 @@
         "app-securestore": "workspace:*",
         "app-sensors": "workspace:*",
         "app-sharesheet": "workspace:*",
+        "app-sms": "workspace:*",
         "app-splashscreen": "workspace:*",
         "app-statusbar": "workspace:*",
         "app-textinputtraits": "workspace:*",
@@ -140,6 +141,14 @@
     },
     "Modules/Permissions": {
       "name": "app-permissions",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+      },
+    },
+    "Modules/SMS": {
+      "name": "app-sms",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -411,6 +420,8 @@
     "app-sensors": ["app-sensors@workspace:Modules/Sensors"],
 
     "app-sharesheet": ["app-sharesheet@workspace:Modules/ShareSheet"],
+
+    "app-sms": ["app-sms@workspace:Modules/SMS"],
 
     "app-splashscreen": ["app-splashscreen@workspace:Modules/SplashScreen"],
 

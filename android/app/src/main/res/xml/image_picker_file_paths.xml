@@ -2,4 +2,6 @@
 <!-- Where the ImagePicker module's FileProvider lets the camera app write: cache/ImagePicker. -->
 <paths>
   <cache-path name="image_picker" path="ImagePicker/" />
+  <!-- The SMS module shares its attachments from cache/SMS through this same provider. -->
+  <cache-path name="sms" path="SMS/" />
 </paths>

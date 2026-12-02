@@ -21,6 +21,13 @@
   <uses-permission android:name="android.permission.USE_BIOMETRIC" />
   <!-- Tracking Transparency: the Google advertising ID, which reads as zeros on Android 13+ without it. -->
   <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+  <!-- SMS: whether any app handles smsto:, which Android 11+ hides without this. -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.SENDTO" />
+      <data android:scheme="smsto" />
+    </intent>
+  </queries>
   <application android:label="@string/app_name" android:theme="@style/NitroUITheme">
     <activity android:name=".MainActivity" android:enableOnBackInvokedCallback="true" android:exported="true" android:launchMode="singleTask">
       <intent-filter>
