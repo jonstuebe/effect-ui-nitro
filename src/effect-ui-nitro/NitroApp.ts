@@ -18,7 +18,7 @@ export const register = <Name extends string, Props, Model, Msg, Events>(
   Application.registerRoot((scene) => {
     const controller = new ViewController()
     controller.view.setBackgroundColor(0xffffffff)
-    const made = NitroHost.make(controller.view)
+    const made = NitroHost.make(controller.view, controller)
     controller.addOnSizeChangedListener(made.requestLayout)
     const services = Context.make(Renderer.Renderer, { host: made.host }).pipe(
       Context.add(NitroUi.Host, made.operations)

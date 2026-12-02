@@ -12,8 +12,37 @@ import {
   viewPropsSetters,
   type ViewSpec
 } from "nitro-ui-renderer"
-import { Label } from "nitro-ui-renderer/hybrids"
+import { Label, type ViewController } from "nitro-ui-renderer/hybrids"
 import * as NitroUi from "./NitroUi"
+
+/**
+ * What an element module (such as `navigation/TabsHost.ts`) gets from the
+ * host it extends.
+ */
+export interface ExtensionContext {
+  /** The controller of the window's root view. */
+  readonly rootController: ViewController | undefined
+  readonly requestLayout: () => void
+}
+
+/**
+ * Host handling for a tag defined outside this file. `setProp` returns
+ * whether it handled the prop; the shared `layout`/`style` setters run when
+ * it doesn't. `commit` runs at the start of every commit, before layout.
+ */
+export interface ElementExtension {
+  readonly create: (tag: string, context: ExtensionContext) => NitroNode
+  readonly setProp?: (node: NitroNode, name: string, value: unknown, context: ExtensionContext) => boolean
+  readonly remove?: (node: NitroNode, context: ExtensionContext) => void
+  readonly commit?: (context: ExtensionContext) => void
+}
+
+const extensions = new Map<string, ElementExtension>()
+
+/** Registers host handling for an element tag. */
+export const registerElement = (tag: string, extension: ElementExtension): void => {
+  extensions.set(tag, extension)
+}
 
 /**
  * A node of the tree Effect UI renders. Elements own a native view. Text
@@ -89,7 +118,7 @@ const detach = (node: NitroNode) => {
   nitroLayout.NLRemoveChild(getViewLayoutNode(parent.view!), getViewLayoutNode(node.view))
 }
 
-export const make = (rootView: ViewSpec) => {
+export const make = (rootView: ViewSpec, rootController?: ViewController) => {
   const root = new NitroNode("root", rootView)
   const dirty = new Set<ViewSpec>()
 
@@ -110,6 +139,8 @@ export const make = (rootView: ViewSpec) => {
     })
   }
 
+  const context: ExtensionContext = { rootController, requestLayout }
+
   const host: Renderer.Host<NitroNode> = {
     elements: [NitroUi.name],
     controlled: new Set(),
@@ -118,6 +149,8 @@ export const make = (rootView: ViewSpec) => {
     createElement(tag) {
       if (tag === "view") return new NitroNode(tag, Application.createView())
       if (tag === "text") return new NitroNode(tag, new Label())
+      const extension = extensions.get(tag)
+      if (extension !== undefined) return extension.create(tag, context)
       throw new Error(`<${tag}> has no nitro-ui view`)
     },
     createText(text) {
@@ -134,7 +167,10 @@ export const make = (rootView: ViewSpec) => {
       if (view === undefined) return
       const prev = node.props[name]
       node.props[name] = value
-      if (name === "layout") viewPropsSetters.layout?.(view, value as any, prev as any)
+      const handled = extensions.get(node.tag)?.setProp?.(node, name, value, context) === true
+      if (handled) {
+        // An element module set it.
+      } else if (name === "layout") viewPropsSetters.layout?.(view, value as any, prev as any)
       else if (name === "style") viewPropsSetters.style?.(view, value as any, prev as any)
       else if (name === "typography" && isLabel(node)) {
         setTypography(view as Label, value as NitroUi.Typography, prev as NitroUi.Typography)
@@ -161,7 +197,10 @@ export const make = (rootView: ViewSpec) => {
         nitroLayout.NLInsertBefore(parentLayout, childLayout, getViewLayoutNode(before.view!))
       }
     },
-    remove: detach,
+    remove(node) {
+      extensions.get(node.tag)?.remove?.(node, context)
+      detach(node)
+    },
     parentOf: (node) => node.parent,
     nextOf(node) {
       const siblings = node.parent?.children
@@ -191,6 +230,7 @@ export const make = (rootView: ViewSpec) => {
     },
     // After each render: let views apply batched props, then lay out.
     commit() {
+      for (const extension of extensions.values()) extension.commit?.(context)
       for (const view of dirty) view.afterUpdate()
       dirty.clear()
       performLayout()
