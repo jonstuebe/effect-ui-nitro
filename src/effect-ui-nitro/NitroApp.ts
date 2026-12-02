@@ -1,7 +1,7 @@
 // Runs an Effect UI root component in every nitro-ui window, in place of
 // nitro-ui's React `registerApp`.
 import { type Component, Renderer } from "@effect/ui"
-import { Context, Effect } from "effect"
+import { Context, Effect, Layer } from "effect"
 import { Application, ViewController, Window } from "nitro-ui-renderer"
 import * as Keyboard from "./Keyboard"
 import * as NitroEnvironment from "./NitroEnvironment"
@@ -48,6 +48,27 @@ const signalFirstRender = (): void => {
  * The services every component may require: the host, and the native
  * services this module provides with it, such as the share sheet.
  */
+// The native capability services, provided to every window as one layer.
+// (A pipe takes at most 20 steps, so they can't each be a separate provide.)
+const capabilities = Layer.mergeAll(
+  Share.Share.layer,
+  Clipboard.layer,
+  FileSystem.layer,
+  SecureStore.layer,
+  Permissions.layer,
+  Haptics.layer,
+  Sensors.layer,
+  Camera.layer,
+  ImagePicker.layer,
+  MediaLibrary.layer,
+  Audio.layer,
+  Video.layer,
+  Location.layer,
+  Notifications.layer,
+  Biometrics.layer,
+  KeepAwake.layer
+)
+
 export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Permissions.Services | Haptics.Services | Sensors.Services | Camera.Services | ImagePicker.Services | MediaLibrary.Commands | Audio.Services | Video.Services | Location.Services | Notifications.Commands | Biometrics.Services | KeepAwake.Services
 
 /**
@@ -82,22 +103,7 @@ export const register = <Name extends string, Props, Model, Msg, Events>(
         Effect.tap(() => Effect.sync(signalFirstRender)),
         Effect.andThen(Effect.never),
         Effect.scoped,
-        Effect.provide(Share.Share.layer),
-        Effect.provide(Clipboard.layer),
-        Effect.provide(FileSystem.layer),
-        Effect.provide(SecureStore.layer),
-        Effect.provide(Permissions.layer),
-        Effect.provide(Haptics.layer),
-        Effect.provide(Sensors.layer),
-        Effect.provide(Camera.layer),
-        Effect.provide(ImagePicker.layer),
-        Effect.provide(MediaLibrary.layer),
-        Effect.provide(Audio.layer),
-        Effect.provide(Video.layer),
-        Effect.provide(Location.layer),
-        Effect.provide(Notifications.layer),
-        Effect.provide(Biometrics.layer),
-        Effect.provide(KeepAwake.layer),
+        Effect.provide(capabilities),
         Effect.provideContext(services),
         Effect.tapCause(Effect.logError)
       )
