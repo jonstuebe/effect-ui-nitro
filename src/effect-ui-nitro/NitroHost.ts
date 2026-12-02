@@ -12,9 +12,57 @@ import {
   viewPropsSetters,
   type ViewSpec
 } from "nitro-ui-renderer"
-import { Label } from "nitro-ui-renderer/hybrids"
+import { Label, type ViewController } from "nitro-ui-renderer/hybrids"
 import * as NitroUi from "./NitroUi"
-import * as TextInputHost from "./elements/TextInputHost"
+import * as ImageHost from "./elements/ImageHost"
+
+/**
+ * What an element module (such as `navigation/TabsHost.ts`) gets from the
+ * host it extends.
+ */
+export interface ExtensionContext {
+  /** The controller of the window's root view. */
+  readonly rootController: ViewController | undefined
+  readonly requestLayout: () => void
+}
+
+/**
+ * Host handling for a tag defined outside this file. `setProp` returns
+ * whether it handled the prop; the shared `layout`/`style` setters run when
+ * it doesn't. `commit` runs at the start of every commit, before layout.
+ */
+export interface ElementExtension {
+  /** `props` are the element's first props, for options fixed at construction. */
+  readonly create: (tag: string, context: ExtensionContext, props: Readonly<Record<string, unknown>>) => NitroNode
+  readonly setProp?: (node: NitroNode, name: string, value: unknown, context: ExtensionContext) => boolean
+  readonly remove?: (node: NitroNode, context: ExtensionContext) => void
+  readonly commit?: (context: ExtensionContext) => void
+  /** The native view this element's children go in, when it isn't `node.view`. */
+  readonly childContainer?: (node: NitroNode) => ViewSpec
+  /**
+   * Takes a child that owns a view instead of attaching it natively. The
+   * child is already in `parent.children`.
+   */
+  readonly adoptChild?: (parent: NitroNode, child: NitroNode) => void
+  /** Releases a child `adoptChild` took. It's already out of `parent.children`. */
+  readonly releaseChild?: (parent: NitroNode, child: NitroNode) => void
+  /** Called after the element's handlers are stored in `node.events`. */
+  readonly setEvents?: (node: NitroNode, handlers: Renderer.Events["handlers"]) => void
+  /**
+   * When true, the host keeps this element's children in the node tree and
+   * the layout tree but leaves its native view's children to the extension,
+   * which applies them in `commit` (the stack batches screen changes so
+   * UIKit sees one transition per commit).
+   */
+  readonly managesChildren?: boolean
+}
+
+const extensions = new Map<string, ElementExtension>()
+
+/** Registers host handling for an element tag. */
+export const registerElement = (tag: string, extension: ElementExtension): void => {
+  extensions.set(tag, extension)
+}
 
 /**
  * A node of the tree Effect UI renders. Elements own a native view. Text
@@ -80,17 +128,22 @@ const nativeRefAt = (parent: NitroNode, index: number): NitroNode | undefined =>
   return undefined
 }
 
+const managesChildren = (node: NitroNode): boolean => extensions.get(node.tag)?.managesChildren === true
+
 const detach = (node: NitroNode) => {
   const parent = node.parent
   if (parent === undefined) return
   parent.children.splice(parent.children.indexOf(node), 1)
   node.parent = undefined
   if (node.view === undefined) return refreshLabel(parent)
-  parent.view!.removeChild(node.view)
-  nitroLayout.NLRemoveChild(getViewLayoutNode(parent.view!), getViewLayoutNode(node.view))
+  const extension = extensions.get(parent.tag)
+  if (extension?.releaseChild !== undefined) return extension.releaseChild(parent, node)
+  const parentView = extension?.childContainer?.(parent) ?? parent.view!
+  if (!managesChildren(parent)) parentView.removeChild(node.view)
+  nitroLayout.NLRemoveChild(getViewLayoutNode(parentView), getViewLayoutNode(node.view))
 }
 
-export const make = (rootView: ViewSpec) => {
+export const make = (rootView: ViewSpec, rootController?: ViewController) => {
   const root = new NitroNode("root", rootView)
   const dirty = new Set<ViewSpec>()
 
@@ -111,15 +164,19 @@ export const make = (rootView: ViewSpec) => {
     })
   }
 
+  const context: ExtensionContext = { rootController, requestLayout }
+
   const host: Renderer.Host<NitroNode> = {
     elements: [NitroUi.name],
     controlled: new Set(["value"]),
     runsMounts: false,
 
     createElement(tag, props) {
-      if (tag === TextInputHost.tag) return TextInputHost.attach(new NitroNode(tag, TextInputHost.createView(props)), requestLayout)
       if (tag === "view") return new NitroNode(tag, Application.createView())
       if (tag === "text") return new NitroNode(tag, new Label())
+      if (tag === "image") return new NitroNode(tag, ImageHost.create())
+      const extension = extensions.get(tag)
+      if (extension !== undefined) return extension.create(tag, context, props)
       throw new Error(`<${tag}> has no nitro-ui view`)
     },
     createText(text) {
@@ -136,8 +193,11 @@ export const make = (rootView: ViewSpec) => {
       if (view === undefined) return
       const prev = node.props[name]
       node.props[name] = value
-      if (node.tag === TextInputHost.tag && TextInputHost.setProp(node, name, value, prev)) dirty.add(view)
-      else if (name === "layout") viewPropsSetters.layout?.(view, value as any, prev as any)
+      if (node.tag === "image" && ImageHost.setProp(node, name, value, prev)) return void dirty.add(view)
+      const handled = extensions.get(node.tag)?.setProp?.(node, name, value, context) === true
+      if (handled) {
+        // An element module set it.
+      } else if (name === "layout") viewPropsSetters.layout?.(view, value as any, prev as any)
       else if (name === "style") viewPropsSetters.style?.(view, value as any, prev as any)
       else if (name === "typography" && isLabel(node)) {
         setTypography(view as Label, value as NitroUi.Typography, prev as NitroUi.Typography)
@@ -152,19 +212,25 @@ export const make = (rootView: ViewSpec) => {
       // Text lives in the parent Label. Other text, such as the empty node a
       // blank view leaves, has nowhere to show.
       if (node.view === undefined) return refreshLabel(parent)
-      const parentView = parent.view!
+      const extension = extensions.get(parent.tag)
+      if (extension?.adoptChild !== undefined) return extension.adoptChild(parent, node)
+      const parentView = extension?.childContainer?.(parent) ?? parent.view!
       const before = nativeRefAt(parent, index + 1)
       const parentLayout = getViewLayoutNode(parentView)
       const childLayout = getViewLayoutNode(node.view)
+      const native = !managesChildren(parent)
       if (before === undefined) {
-        parentView.appendChild(node.view)
+        if (native) parentView.appendChild(node.view)
         nitroLayout.NLAppendChild(parentLayout, childLayout)
       } else {
-        parentView.insertBefore(node.view, before.view!)
+        if (native) parentView.insertBefore(node.view, before.view!)
         nitroLayout.NLInsertBefore(parentLayout, childLayout, getViewLayoutNode(before.view!))
       }
     },
-    remove: detach,
+    remove(node) {
+      extensions.get(node.tag)?.remove?.(node, context)
+      detach(node)
+    },
     parentOf: (node) => node.parent,
     nextOf(node) {
       const siblings = node.parent?.children
@@ -191,9 +257,11 @@ export const make = (rootView: ViewSpec) => {
         node.tap = undefined
         view.setGestureRecognizers(undefined)
       }
+      extensions.get(node.tag)?.setEvents?.(node, handlers)
     },
     // After each render: let views apply batched props, then lay out.
     commit() {
+      for (const extension of extensions.values()) extension.commit?.(context)
       for (const view of dirty) view.afterUpdate()
       dirty.clear()
       performLayout()

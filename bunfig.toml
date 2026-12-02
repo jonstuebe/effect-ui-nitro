@@ -1,5 +1,4 @@
 [install]
-# The first app module in Modules/ makes this a workspace, and bun then
-# defaults to its isolated linker, which stops hoisting nitro-ui-layout
-# (NitroHost imports its globals). Keep the flat layout the app was built on.
+# Keep the flat node_modules the app had before Modules/ held a workspace
+# package; isolated installs hide nitro-core and nitro-ui-layout from src/.
 linker = "hoisted"

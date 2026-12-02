@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "navigationlargetitle"
+  ],
+  "apple": {
+    "moduleName": "NavigationLargeTitle"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "navigationlargetitle"
+    ],
+    "cxxLibName": "NavigationLargeTitle"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

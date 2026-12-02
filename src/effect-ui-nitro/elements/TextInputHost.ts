@@ -1,13 +1,12 @@
-// How the NitroHost builds and updates a `textInput`, after nitro-ui's
-// TextInput and TextInputHost React components.
+// Host side of `h.textInput`, after nitro-ui's TextInput and TextInputHost
+// React components. Registered with the NitroHost's element registry.
 import { TextInputTraits, type TextInputTraitOptions } from "app-textinputtraits"
 import { Application, type TextInputChange, viewPropsSetters } from "nitro-ui-renderer"
 import type { TextInput } from "nitro-ui-renderer/hybrids"
-import type { NitroNode } from "../NitroHost"
+import { NitroNode, registerElement } from "../NitroHost"
 import type { Layout } from "../NitroUi"
-import type { ChangePayload } from "./TextInput"
-
-export { tag } from "./TextInput"
+import { emit } from "./Extension"
+import { type ChangePayload, tag } from "./TextInput"
 
 let traits: TextInputTraits | undefined
 const getTraits = () => (traits ??= new TextInputTraits())
@@ -20,6 +19,8 @@ const traitProps = new Set(["secureTextEntry", "keyboardType", "returnKeyType", 
 interface Binding {
   readonly id: number
   bound: boolean
+  /** The layout last applied, defaults included, for the next diff. */
+  layout: Layout
 }
 const bindings = new WeakMap<NitroNode, Binding>()
 let nextId = 1
@@ -49,7 +50,7 @@ const tryBind = (node: NitroNode, input: TextInput, binding: Binding, attempts: 
   binding.bound = true
   getTraits().apply(binding.id, traitOptions(node))
   getTraits().setOnEditingEvent(binding.id, (event) => {
-    send(node, event, event === "submit" ? { text: input.text } : {})
+    emit(node, event, event === "submit" ? { text: input.text } : {})
   })
 }
 
@@ -65,11 +66,6 @@ const payload = (change: TextInputChange): ChangePayload => {
   return out
 }
 
-const send = (node: NitroNode, event: string, value: unknown): void => {
-  const events = node.events
-  const handler = events?.handlers[event]
-  if (handler !== undefined) events!.dispatch(event, handler, value)
-}
 
 // After an edit's message has run, put the Model's value back if the Model
 // didn't take the edit. A patch that took it already set the same text.
@@ -82,33 +78,35 @@ const restoreSoon = (node: NitroNode, input: TextInput): void => {
   }, 0)
 }
 
-/** Makes the native input. `multiline` is read once, here. */
-export const createView = (props: Readonly<Record<string, unknown>>): TextInput =>
-  Application.createTextInput(props.multiline === true)
-
-/** Wires the input's native listeners to the node's current handlers. */
-export const attach = (node: NitroNode, requestLayout: () => void): NitroNode => {
-  const input = node.view as TextInput
+// Makes the native input, `multiline` fixed at construction, and wires its
+// listeners to the node's current handlers.
+const create = (props: Readonly<Record<string, unknown>>, requestLayout: () => void): NitroNode => {
+  const input = Application.createTextInput(props.multiline === true)
+  const node = new NitroNode(tag, input)
   node.props.multiline = input.multiline
-  viewPropsSetters.layout?.(input, defaultLayout(node), undefined)
+  const layout = defaultLayout(node)
+  viewPropsSetters.layout?.(input, layout, undefined)
   input.addOnLayoutInvalidatedListener(requestLayout)
   input.addOnTextChangedListener((change) => {
-    send(node, "change", payload(change))
+    emit(node, "change", payload(change))
     restoreSoon(node, input)
   })
-  input.addOnSelectionChangedListener((change) => send(node, "selectionChange", payload(change)))
-  const binding: Binding = { id: nextId++, bound: false }
+  input.addOnSelectionChangedListener((change) => emit(node, "selectionChange", payload(change)))
+  const binding: Binding = { id: nextId++, bound: false, layout }
   bindings.set(node, binding)
   setTimeout(() => tryBind(node, input, binding, 120), 0)
   return node
 }
 
-/** Sets a `textInput` prop. Returns false for a prop the shared setters handle. */
-export const setProp = (node: NitroNode, name: string, value: unknown, previous: unknown): boolean => {
+// Sets a `textInput` prop. Returns false for a prop the shared setters handle.
+const setProp = (node: NitroNode, name: string, value: unknown): boolean => {
   const input = node.view as TextInput
   if (name === "layout") {
-    const base = defaultLayout(node)
-    viewPropsSetters.layout?.(input, { ...base, ...(value as Layout) }, { ...base, ...(previous as Layout) })
+    const binding = bindings.get(node)!
+    const layout = { ...defaultLayout(node), ...(value as Layout | undefined) }
+    viewPropsSetters.layout?.(input, layout, binding.layout)
+    binding.layout = layout
+    input.afterUpdate()
     return true
   }
   if (name === "value") {
@@ -133,3 +131,17 @@ export const setProp = (node: NitroNode, name: string, value: unknown, previous:
   }
   return false
 }
+
+registerElement(tag, {
+  create: (_tag, context, props) => create(props, context.requestLayout),
+  setProp: (node, name, value) => {
+    const handled = setProp(node, name, value)
+    if (handled) (node.view as TextInput).afterUpdate()
+    return handled
+  },
+  remove: (node) => {
+    const binding = bindings.get(node)
+    if (binding?.bound === true) getTraits().unbind(binding.id)
+    bindings.delete(node)
+  }
+})

@@ -5,6 +5,9 @@ import { Component, View } from "@effect/ui"
 import { Context } from "effect"
 import type { SharedStyleProps, TextProps, ViewProps } from "nitro-ui-renderer"
 import type { NitroNode } from "./NitroHost"
+import * as Image from "./elements/Image"
+import { ListElement, type ListEvents } from "./elements/List"
+import { ScrollViewElement, type ScrollViewEvents } from "./elements/ScrollView"
 import { TextInputElement, type TextInputEvents } from "./elements/TextInput"
 
 /** nitro-ui's layout props (flex, padding, margins...). */
@@ -107,6 +110,9 @@ export class TextElement<
 export interface Tags<Msg> {
   readonly view: View.Shorthand<ViewElement<Msg, never, Events, "view">>
   readonly text: View.Shorthand<TextElement<Msg, never, Events, "text">>
+  readonly scrollView: View.Shorthand<ScrollViewElement<Msg, never, ScrollViewEvents, "scrollView">>
+  readonly list: ListElement<Msg, never, ListEvents, "list">
+  readonly image: Image.ImageElement<Msg, never, Image.ImageEvents, "image">
   readonly textInput: TextInputElement<Msg, never, TextInputEvents, "textInput">
 }
 
@@ -134,6 +140,9 @@ export const name = "nitro"
 export const tags = {
   view: View.shorthand(new ViewElement("view")),
   text: View.shorthand(new TextElement("text")),
+  image: Image.image,
+  scrollView: View.shorthand(new ScrollViewElement("scrollView")),
+  list: new ListElement("list"),
   textInput: new TextInputElement("textInput")
 }
 
