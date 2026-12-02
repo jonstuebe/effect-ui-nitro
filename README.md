@@ -399,6 +399,20 @@ view: (h, model) =>
 
 The appearance is app-wide: the app has one window. On iOS, `UIViewControllerBasedStatusBarAppearance` is YES in `ios/NitroUI/Info.plist`; the iOS 27 SDK turns the old app-level `UIApplication.setStatusBarStyle` into a no-op. UIKit asks the window's root controller, or a full-screen modal, for the style; those are nitro-ui's, so the module hooks the status bar getters of `UIViewController` and the UIKit containers to answer the app's appearance while one is set, and UIKit's own otherwise. A page sheet doesn't take over the status bar: at half height the app's appearance shows, and at full height UIKit shows light content over the dimmed screen behind. On Android, NitroActivity is edge-to-edge (`enableEdgeToEdge()`), so the bar is always transparent and the style is only the icons' color; hiding it removes its inset, which the safe area follows, and a swipe from the top shows it for a moment. A sheet is a dialog with its own window, which gets the same appearance; a Material sheet dragged under the status bar may pick the icon color for its own background. Android always uses its own show/hide animation. A dark mode change or rotation recreates the Activity, and the appearance is applied again to the new one. `src/demos/StatusBar.ts` switches the style, hides and shows with each animation, mounts a second element over the screen's, and runs both Commands; going back to the demo list restores its default.
 
+## SMS
+
+nitro-ui has no SMS API, so `Modules/SMS` is an app-local Nitro module modelled on `expo-sms`: `MFMessageComposeViewController` on iOS, the default messaging app on Android, opened with `ACTION_SENDTO` and an `smsto:` URI, or `ACTION_SEND` when there are attachments. `src/effect-ui-nitro/SMS.ts` wraps it as two Commands, `SendSMS` and `IsSMSAvailable`, and as plain Effects (`SMS.sendSMS(addresses, message, { attachments })`, `SMS.isAvailable`). `NitroApp` provides `SMS.layer`:
+
+```ts
+ClickedText: ($) =>
+  $.run(SMS.SendSMS.make({ addresses: ["5550100"], message: "Hello", attachments: [{ uri: fileUri }] }).pipe(Command.match({
+    onSuccess: ({ result }) => Message.Sent({ result }),
+    onFailure: (error) => Message.Failed({ tag: error._tag })
+  })))
+```
+
+`result` is `sent` or `cancelled` on iOS. Android's messaging app doesn't report back, so it's always `unknown` there, once the app comes back to the front. Failures are typed: `SMSUnavailable` (the device can't send texts: always on the iOS simulator, which has no Messages app), `SMSBadAttachment` (not a readable `file://` URI), `SMSAlreadyComposing` (one composer at a time) and `SMSFailed`. Attachments are `file://` URIs; the MIME type and file name default to the file's own. On Android they're shared through the image picker's FileProvider from `cache/SMS`, copied there first when they're elsewhere, and go to the default messaging app; several go as `ACTION_SEND_MULTIPLE`. Android availability means some app handles `smsto:`, which the manifest's `<queries>` entry lets it see. `src/demos/SMS.ts` shows one and three recipients, an image, cancelling and the failures.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
