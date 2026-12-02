@@ -29,6 +29,7 @@ import { BiometricsDemo } from "./demos/Biometrics"
 import { KeepAwakeDemo } from "./demos/KeepAwake"
 import { ScreenOrientationDemo } from "./demos/ScreenOrientation"
 import { HoldLaunchSplash, SplashScreenDemo } from "./demos/SplashScreen"
+import { TrackingTransparencyDemo } from "./demos/TrackingTransparency"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 import { SignIn } from "./demos/TextInput"
@@ -36,7 +37,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications", "glass", "biometrics", "keepAwake", "screenOrientation", "splashScreen"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications", "glass", "biometrics", "keepAwake", "screenOrientation", "splashScreen", "trackingTransparency"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -80,7 +81,8 @@ const demos: { readonly [K in DemoId]: Demo } = {
   biometrics: { title: "Biometrics", detail: "Face ID, Touch ID and BiometricPrompt", presentation: "card" },
   keepAwake: { title: "Keep Awake", detail: "Tags, a Subscription, and the screen kept on", presentation: "card" },
   screenOrientation: { title: "Screen Orientation", detail: "Live orientation, locks and unlock", presentation: "card" },
-  splashScreen: { title: "Splash Screen", detail: "Hold the launch screen, then hide it with a fade", presentation: "card" }
+  splashScreen: { title: "Splash Screen", detail: "Hold the launch screen, then hide it with a fade", presentation: "card" },
+  trackingTransparency: { title: "Tracking Transparency", detail: "Ask to track, and the advertising ID", presentation: "card" }
 }
 
 const order = DemoId.literals
@@ -179,6 +181,8 @@ export const Demos = NitroUi.component({
           return ScreenOrientationDemo(h, {})
         case "splashScreen":
           return SplashScreenDemo(h, {})
+        case "trackingTransparency":
+          return TrackingTransparencyDemo(h, {})
       }
     }
     return Stack.view(h, model.stack, {
