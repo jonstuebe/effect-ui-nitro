@@ -8,6 +8,7 @@
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@main",
         "app-audio": "workspace:*",
         "app-biometrics": "workspace:*",
+        "app-bluetooth": "workspace:*",
         "app-calendar": "workspace:*",
         "app-camera": "workspace:*",
         "app-clipboard": "workspace:*",
@@ -55,6 +56,14 @@
     },
     "Modules/Biometrics": {
       "name": "app-biometrics",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+      },
+    },
+    "Modules/Bluetooth": {
+      "name": "app-bluetooth",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -408,6 +417,8 @@
     "app-audio": ["app-audio@workspace:Modules/Audio"],
 
     "app-biometrics": ["app-biometrics@workspace:Modules/Biometrics"],
+
+    "app-bluetooth": ["app-bluetooth@workspace:Modules/Bluetooth"],
 
     "app-calendar": ["app-calendar@workspace:Modules/Calendar"],
 
