@@ -48,6 +48,29 @@ ClickedShare: ($) =>
 
 `completed` is false when the person closes the sheet without picking anything. On iOS it's also false when they cancel inside the target (the Mail composer); Android only reports which app they picked. `target` is the `UIActivity.ActivityType` on iOS, and the picked app's package name on Android. `src/demos/Share.ts` shows success, cancel and failure.
 
+## File system
+
+`Modules/FileSystem` is an app-local Nitro module modelled on `expo-file-system`: `FileManager` and `URLSession` on iOS, `java.nio.file` and `HttpURLConnection` on Android. Paths are `file://` URIs, as in Expo, rooted at `Paths.document` (kept until the app deletes them) and `Paths.cache` (the system may clear it). `src/effect-ui-nitro/FileSystem.ts` exposes each operation twice: as a plain Effect (`readText`, `writeText`, `getInfo`, `remove`, `makeDirectory`, `list`, `copy`, `move`, `download`) for other Effects to build on, and as a `Command.Service` (`ReadFile`, `WriteFile`, `GetInfo`, `DeleteFile`, `MakeDirectory`, `ListDirectory`, `CopyFile`, `MoveFile`, `DownloadFile`) for a component to issue. `NitroApp` provides the Commands' layer.
+
+```ts
+// In a component
+ClickedSave: ($) =>
+  $.run(WriteFile.make({ uri: Paths.join(Paths.document, "note.txt"), contents: $.model.text }).pipe(Command.match({
+    onSuccess: (uri) => Message.SucceededWriteFile({ uri }),
+    onFailure: (error) => Message.FailedWriteFile({ reason: error.message })
+  })))
+
+// As a building block: keep a downloaded file, replacing an older copy
+const saveAvatar = (url: string) => {
+  const dir = Paths.join(Paths.document, "avatars")
+  return makeDirectory(dir, { intermediates: true }).pipe(
+    Effect.andThen(download(url, Paths.join(dir, "me.jpg"), { overwrite: true }))
+  )
+}
+```
+
+Failures are typed: `FileNotFound` (nothing there, or the directory it goes in is missing), `FileAlreadyExists` (a destination is taken and `overwrite` isn't set), `FilePermissionDenied` (outside the sandbox, or read-only), `NetworkError` (with `status` for a non-2xx answer) and `FileSystemFailed` for the rest. `getInfo` on a missing path succeeds with `exists: false`. Writes replace files atomically on both platforms. `modificationTime` is in milliseconds, as JavaScript dates are. `src/demos/FileSystem.ts` exercises every operation and each failure.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
