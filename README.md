@@ -296,6 +296,25 @@ subscriptions: () => [Notifications.onResponse((response) => Message.Tapped({ da
 
 In the foreground both platforms keep a notification quiet until `SetForegroundPresentation` says to show it (iOS's `willPresent`; Android doesn't post it). `onReceived` hears it while the app is open on iOS, and whenever the process is alive on Android. A tap that launches the app comes before any subscriber, so read it with `GetLastResponse`. On iOS that needs the module's delegate installed before launch ends, the one line `NotificationsDelegate.install()` in `ios/NitroUI/AppDelegate.swift` (without it, everything but that launch tap still works). Android needs no Activity code: a tap opens the app's Activity with its own action, read from the launch intent and from `onNewIntent`; `AndroidManifest.xml` declares the alarm/boot receiver, `RECEIVE_BOOT_COMPLETED` and `SCHEDULE_EXACT_ALARM` (Android 14 doesn't grant that by default, and alarms may then come a little late). The badge count is iOS only and fails on Android, which has none; a notification's `badge` is the number launchers that show one use. Channels are Android only and do nothing on iOS, as in Expo; posts go to a `default` channel of high importance unless they name one, and a missing one fails. Android uses the app icon as the small icon. Remote push isn't here: it needs an APNs key or certificate and the Push Notifications entitlement on iOS, a Firebase project with `google-services.json` and `firebase-messaging` on Android, then token Commands and the remote-notification delegate methods. Categories and action buttons, attachments, time-sensitive interruption levels, weekly/yearly and repeating-interval triggers aren't ported. `src/demos/Notifications.ts` schedules each trigger, lists and cancels, toggles foreground display, shows taps, and fails on a past date (and, on Android, on the badge and a missing channel).
 
+## Liquid Glass
+
+`nitro-ui-glass` is an optional nitro-ui package, not part of core. It draws Apple's Liquid Glass material on iOS 26 and later. It's already in `app.json`'s `modules`, so its native views are in both apps. Its own `LiquidGlassView` is a React wrapper, so `src/effect-ui-nitro/Glass.ts` wraps the same native views as Effect UI elements:
+
+```ts
+Glass.view(h)
+  .effect("regular")          // or "clear"; "none" removes the material
+  .interactive(true)          // grows and shimmers when touched
+  .tintColor(Color.dynamic(0x0a84ff66, 0x409cff66))
+  .style({ cornerRadius: 28 })
+  .layout({ padding: 20 })
+  .children(h.text.children("On glass"))
+
+// Glass views closer than `spacing` merge into one shape.
+Glass.container(h).spacing(24).layout({ flexDirection: "row", gap: 6 }).children(a, b, c)
+```
+
+On Android and on iOS before 26 the glass views are plain views. Check `Glass.isSupported` and give them a fallback background. The "Liquid Glass" demo shows a glass card and three shapes that merge and spread over a photo.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
