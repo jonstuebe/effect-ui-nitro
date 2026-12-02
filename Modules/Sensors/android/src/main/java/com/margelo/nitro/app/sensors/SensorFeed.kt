@@ -10,7 +10,10 @@ import android.os.Handler
  * One listener's sensors, registered with `SensorManager` while the listener
  * lives and the app is in the foreground (sensors left running in the
  * background drain the battery, so expo-sensors pauses them too). Readings
- * reach `emit` no more often than `intervalMs`.
+ * reach `emit` once per `intervalMs`, on a schedule of due times: a sensor
+ * running faster than the interval (the sampling period is only a hint)
+ * delivers the first reading at or after each due time, so a 15 Hz sensor
+ * at 100 ms still delivers 10 a second rather than every second reading.
  */
 internal class SensorFeed<Reading>(
   private val manager: SensorManager,
@@ -22,8 +25,9 @@ internal class SensorFeed<Reading>(
 ) : SensorEventListener, AppForeground.Observer {
   private val intervalNanos = (intervalMs * 1_000_000).toLong()
   /** A little slack, so a sensor running at exactly the interval isn't thinned by jitter. */
-  private val minimumGapNanos = intervalNanos * 9 / 10
-  private var lastTimestamp: Long? = null
+  private val slackNanos = intervalNanos / 10
+  /** When the next reading is due, in the sensor's timestamp clock; null until the first. */
+  @Volatile private var dueTimestamp: Long? = null
   private var isStopped = false
   private var isRegistered = false
 
@@ -48,6 +52,8 @@ internal class SensorFeed<Reading>(
 
   private fun register() {
     if (isRegistered) return
+    // Start a fresh schedule, so time spent paused isn't owed as a burst of readings.
+    dueTimestamp = null
     // The sampling period is only a hint; `onSensorChanged` thins the rest.
     val periodUs = (intervalNanos / 1000).toInt()
     for (sensor in sensors) {
@@ -68,9 +74,14 @@ internal class SensorFeed<Reading>(
   // Runs on the module's sensor thread.
   override fun onSensorChanged(event: SensorEvent) {
     val reading = read(event) ?: return
-    val last = lastTimestamp
-    if (last != null && event.timestamp - last < minimumGapNanos) return
-    lastTimestamp = event.timestamp
+    val now = event.timestamp
+    val due = dueTimestamp
+    if (due != null && now < due - slackNanos) return
+    // The next reading is due one interval after this one was due, so a
+    // reading that arrives late doesn't push the schedule back. When the
+    // sensor has fallen a whole interval behind (it's slower than the
+    // interval, or a reading went missing), restart the schedule from now.
+    dueTimestamp = if (due == null || now - due >= intervalNanos) now + intervalNanos else due + intervalNanos
     emit(reading)
   }
 
