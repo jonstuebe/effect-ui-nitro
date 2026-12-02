@@ -29,6 +29,7 @@
         "app-sms": "workspace:*",
         "app-splashscreen": "workspace:*",
         "app-statusbar": "workspace:*",
+        "app-svg": "workspace:*",
         "app-textinputtraits": "workspace:*",
         "app-trackingtransparency": "workspace:*",
         "app-video": "workspace:*",
@@ -226,6 +227,14 @@
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/Svg": {
+      "name": "app-svg",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
       },
     },
     "Modules/TextInputTraits": {
@@ -459,6 +468,8 @@
     "app-splashscreen": ["app-splashscreen@workspace:Modules/SplashScreen"],
 
     "app-statusbar": ["app-statusbar@workspace:Modules/StatusBar"],
+
+    "app-svg": ["app-svg@workspace:Modules/Svg"],
 
     "app-textinputtraits": ["app-textinputtraits@workspace:Modules/TextInputTraits"],
 

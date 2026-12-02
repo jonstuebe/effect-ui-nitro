@@ -1,0 +1,4 @@
+// AndroidSVG parses SVG and draws it on a Canvas (Apache 2.0). Applied to nitro-ui's runtime library.
+dependencies {
+  implementation "com.caverock:androidsvg-aar:1.4"
+}
