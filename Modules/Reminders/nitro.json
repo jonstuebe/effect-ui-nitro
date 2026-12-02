@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "reminders"
+  ],
+  "apple": {
+    "moduleName": "Reminders"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "reminders"
+    ],
+    "cxxLibName": "Reminders"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
