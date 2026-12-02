@@ -129,6 +129,24 @@ ClickedLike: ($) =>
 
 `Impact` takes a `style` (`light`, `medium`, `heavy`, `soft` or `rigid`, default `medium`), and `Notification` a `type` (`success`, `warning` or `error`, default `success`). A device without haptics does nothing: the iOS simulator, most Android emulators, an iPhone in Low Power Mode or with System Haptics off. A native error is logged, not failed, since a missed tap is never worth stopping a component. On Android `soft` feels like `light` and `rigid` like `medium`, as in Expo, and a phone without amplitude control plays every style at its one strength. `src/demos/Haptics.ts` sends each kind and says which it sent, so it can be checked on a simulator by reading the screen.
 
+## Image picker
+
+Picking photos and videos after `expo-image-picker`, in the app-local `Modules/ImagePicker`. The library picker is `PHPickerViewController` on iOS and the photo picker (`ActivityResultContracts.PickVisualMedia`, which falls back to the document picker on devices without one) on Android; neither needs a permission. The camera is `UIImagePickerController` on iOS and the camera app through `ActivityResultContracts.TakePicture` on Android, writing to a `FileProvider` the app's manifest declares. `src/effect-ui-nitro/ImagePicker.ts` wraps them as two `Command.Service`s, `LaunchImageLibrary` and `LaunchCamera`, which `NitroApp` provides, and exports `launchImageLibrary` and `launchCamera` as plain Effects:
+
+```ts
+ClickedPick: ($) =>
+  $.run(ImagePicker.LaunchImageLibrary.make({ mediaTypes: "all", allowsMultipleSelection: true, selectionLimit: 3 }).pipe(
+    Command.match({
+      onSuccess: ({ canceled, assets }) => Message.Picked({ canceled, assets }),
+      onFailure: ({ reason }) => Message.Failed({ reason })
+    })
+  ))
+```
+
+Each asset is copied into the app's cache directory and has a `file://` `uri`, `width` and `height` (upright, with EXIF or video rotation applied), `type` (`image` or `video`), `fileName`, `fileSize`, `mimeType` and, for a video, `duration` in milliseconds. Cancelling succeeds with `canceled: true` and no assets. `LaunchCamera` asks for the camera permission through `Permissions` first and fails with `CameraPermissionDenied` (carrying the `PermissionResponse`) when it's refused; bad options, a picker already open or no camera fail with `ImagePickerFailed`. `h.image` shows a picked image from its `uri`: file URIs go through nitro-ui's `ImageFactory.loadFromFileAsync`, decoded at full size.
+
+`quality` below 1 re-encodes images as JPEG; at 1 (the default) the original file is copied, so an iPhone photo stays HEIC. Videos are always copied unchanged. Left out from Expo: editing and cropping, live photos, base64 and EXIF output, recording video with the camera, and the legacy Android picker option. The iOS simulator has no camera, so `Take a photo` fails there with "This device has no camera."; the Android emulator's virtual camera works. On Android the photo picker caps multiple selection at the system's limit, and on iOS `fileName` is the picker's suggested name plus the file's extension. `src/demos/ImagePicker.ts` covers each picker, cancel, the denied camera and a typed failure, showing results as text.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
