@@ -338,6 +338,22 @@ subscriptions: ($) => [$.model.playing && KeepAwake.subscription("player")]
 
 For a tag a component turns on and off itself there are the `Activate` and `Deactivate` Commands (and `GetState`), failing with `KeepAwakeFailed`, provided by `NitroApp` as `KeepAwake.layer`; `KeepAwake.onChange` sends the active tags and the platform's flag, read back, on each change. The same actions are plain Effects (`KeepAwake.activate(tag)`, `deactivate`, `getState`). Deactivating a tag that isn't active fails, where Expo ignores it, so a mistyped tag shows up. Tags are per process and shared, so a `Deactivate` of a Subscription's tag releases it under the Subscription: give each place its own tag. A Command's tag outlives the component that activated it until something deactivates it. Android sets the flag again when the Activity is recreated, and fails to activate when there's no Activity; iOS disables the idle timer again each time the app becomes active, in case something else re-enabled it. A JS reload releases every tag. `src/demos/KeepAwake.ts` toggles two tags, holds a third with the Subscription, reads the state back, and fails on an inactive and an empty tag.
 
+## Splash screen
+
+nitro-ui 0.3.0 can already hold the launch screen (`Window.showSplashScreen` / `hideSplashScreen`): on iOS it overlays the launch storyboard on its window, the way `expo-splash-screen` does, and on Android `NitroActivity` keeps the system splash with AndroidX SplashScreen's keep-on-screen condition. It has no fade, so `Modules/SplashScreen` adds one, modelled on Expo's `setOptions({ fade, duration })`: on iOS a snapshot of the splash covers the window and fades out, on Android 12+ the module takes over the system splash's exit animation (an Activity initializer sets the listener in `onCreate`, which Android requires). `src/effect-ui-nitro/SplashScreen.ts` is the Effect UI side. An app that does nothing keeps the old behaviour, the splash goes at first render. To keep it until the first screen is ready, opt in on the runner, as Expo's `preventAutoHideAsync`, and return the `Hide` Command from `update` once the Model says so:
+
+```ts
+NitroApp.register(App, {}, { splashScreen: { preventAutoHide: true, timeout: "10 seconds" } })
+
+SucceededLoadFeed: ($, { feed }) =>
+  $.evolve({ feed }).run(SplashScreen.Hide.make({ fade: true }).pipe(Command.match({
+    onSuccess: () => AppMessage.CompletedHideSplash(),
+    onFailure: ({ reason }) => AppMessage.FailedHideSplash({ reason })
+  })))
+```
+
+`Hide` takes `fade` and `duration` (milliseconds, 400 by default) and succeeds with `{ hidden, faded }`; hiding when nothing is held succeeds with `hidden: false`, and a duration that isn't 0 or more fails with `SplashScreenFailed`. The safety timeout (10 seconds by default) hides a splash nobody hid, without a fade. `GetLaunch` reports what happened on this launch: not held, held and hidden by `Hide` or by the timeout, for how long, faded or not. The same actions are plain Effects (`SplashScreen.hide(options)`, `launchReport`). The opt-in is a runner option rather than a Command from `init` because the splash has to be held before the first render. iOS needs a launch storyboard (`ios/NitroUI/LaunchScreen.storyboard`, named by `UILaunchStoryboardName` in Info.plist, in place of the empty `UILaunchScreen`); without one the hold fails and `GetLaunch` says why. Android draws the splash from the launch theme (here the launcher icon on the window background; set `windowSplashScreenBackground` and friends in a `Theme.SplashScreen` theme to brand it) and can't fade before Android 12, where `Hide` succeeds with `faded: false`. With the exit listener in place, a hide without a fade cuts straight to the app on Android 12+, rather than the system's own short exit animation. In Debug builds the splash shows after the dev loader on iOS, and a JS reload shows it again on iOS but not on Android, which only holds it before its first draw. `src/demos/SplashScreen.ts` saves how long the next launch holds the splash, and with or without a fade; the root (`Demos`) reads it at launch, and the demo shows what happened.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
