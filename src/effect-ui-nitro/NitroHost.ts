@@ -59,9 +59,28 @@ export interface ElementExtension {
    * UIKit sees one transition per commit).
    */
   readonly managesChildren?: boolean
+  /**
+   * The view controller this element's content lives in, for elements that
+   * own one (a stack or tab screen). Navigators nested inside attach to it.
+   */
+  readonly controllerOf?: (node: NitroNode) => ViewController | undefined
 }
 
 const extensions = new Map<string, ElementExtension>()
+
+/**
+ * The controller a navigator under `node` should attach to: the nearest
+ * ancestor element that owns one, else the window's root controller.
+ * `undefined` while `node` isn't in the tree.
+ */
+export const enclosingController = (node: NitroNode, context: ExtensionContext): ViewController | undefined => {
+  for (let at = node.parent; at !== undefined; at = at.parent) {
+    const controller = extensions.get(at.tag)?.controllerOf?.(at)
+    if (controller !== undefined) return controller
+    if (at.tag === "root") return context.rootController
+  }
+  return undefined
+}
 
 /** Registers host handling for an element tag. */
 export const registerElement = (tag: string, extension: ElementExtension): void => {

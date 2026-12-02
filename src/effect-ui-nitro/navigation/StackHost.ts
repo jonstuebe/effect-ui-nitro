@@ -14,11 +14,10 @@
 import type { ListenerSubscription } from "nitro-ui-renderer"
 import { processColor, viewPropsSetters } from "nitro-ui-renderer"
 import type { ViewController } from "nitro-ui-renderer/hybrids"
-import { type ExtensionContext, NitroNode, registerElement } from "../NitroHost"
+import { enclosingController, type ExtensionContext, NitroNode, registerElement } from "../NitroHost"
 import * as LargeTitle from "./LargeTitle"
 import * as Native from "./NativeNavigation"
 import type { PopPayload, ScreenOptions } from "./StackElements"
-import { tabScreenTag } from "./TabsHost"
 
 export const stackTag = "navStack"
 export const screenTag = "navStackScreen"
@@ -48,17 +47,6 @@ const inTree = (node: NitroNode): boolean => {
   return false
 }
 
-// The controller a stack embeds in: its nearest screen's (a stack screen or
-// a tab screen), or the window's. `undefined` while it isn't in the tree.
-const enclosingController = (node: NitroNode, context: ExtensionContext): ViewController | undefined => {
-  for (let at = node.parent; at !== undefined; at = at.parent) {
-    const screen = screenStates.get(at)
-    if (screen !== undefined) return screen.screen.viewController
-    if (at.tag === tabScreenTag) return (at.view as unknown as Native.NavigationScreen).viewController
-    if (at.tag === "root") return context.rootController
-  }
-  return undefined
-}
 
 // StackScreen.tsx: the screen fills its controller's view, which UIKit
 // sizes. Its content stays clear of the bars by the safe area.
@@ -183,6 +171,7 @@ registerElement(stackTag, {
 })
 
 registerElement(screenTag, {
+  controllerOf: (node) => screenStates.get(node)?.screen.viewController,
   create(tag, context) {
     const screen = Native.makeScreen()
     // createStackNavigator.tsx's defaults.

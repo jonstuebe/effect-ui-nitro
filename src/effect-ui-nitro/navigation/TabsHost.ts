@@ -12,7 +12,7 @@
 import type { ListenerSubscription } from "nitro-ui-renderer"
 import { viewPropsSetters } from "nitro-ui-renderer"
 import type { ViewController } from "nitro-ui-renderer/hybrids"
-import { type ExtensionContext, NitroNode, registerElement } from "../NitroHost"
+import { type ExtensionContext, NitroNode, registerElement, enclosingController } from "../NitroHost"
 import { makeScreen, makeTabs, type NavigationScreen, type NavigationTabs } from "./TabsNative"
 
 export const tabsTag = "navTabs"
@@ -59,18 +59,6 @@ const syncSelection = (node: NitroNode) => {
   if (state.tabs.selectedIndex !== index) state.tabs.selectedIndex = index
 }
 
-// The controller the tab bar controller belongs under: the nearest enclosing
-// screen's, else the root's. `undefined` while the node isn't in the tree.
-const enclosingController = (node: NitroNode, context: ExtensionContext): ViewController | undefined => {
-  let current = node.parent
-  while (current !== undefined) {
-    const screen = screenStates.get(current)
-    if (screen !== undefined) return screen.screen.viewController
-    if (current.tag === "root") return context.rootController
-    current = current.parent
-  }
-  return undefined
-}
 
 const fillController = (screen: NavigationScreen, prev?: unknown) => {
   const { width, height } = screen.viewController.view.getFrame()
@@ -129,6 +117,7 @@ registerElement(tabsTag, {
 })
 
 registerElement(tabScreenTag, {
+  controllerOf: (node) => screenStates.get(node)?.screen.viewController,
   create(tag, context) {
     const screen = makeScreen()
     const node = new NitroNode(tag, screen)
