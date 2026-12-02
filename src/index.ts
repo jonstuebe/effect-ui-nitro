@@ -1,8 +1,19 @@
 import * as NitroApp from "./effect-ui-nitro/NitroApp"
 import { Counter } from "./Counter"
+import { EnvironmentDemo } from "./demos/Environment"
+import { ImageDemo } from "./demos/Image"
 import { StackNavigation } from "./demos/StackNavigation"
+import { TabsDemo } from "./demos/Tabs"
 
-const demo = "stack" as "counter" | "stack"
+const demos = {
+  counter: () => NitroApp.register(Counter, {}),
+  environment: () => NitroApp.register(EnvironmentDemo, {}),
+  image: () => NitroApp.register(ImageDemo, {}),
+  stack: () => NitroApp.register(StackNavigation, {}),
+  tabs: () => NitroApp.register(TabsDemo, {})
+}
 
-if (demo === "stack") NitroApp.register(StackNavigation, {})
-else NitroApp.register(Counter, {})
+// Flip to pick a demo screen. Counter is the default.
+const demo: keyof typeof demos = "counter"
+
+demos[demo]()
