@@ -52,6 +52,12 @@
 	<string>Read air pressure from the barometer.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>The Tracking Transparency demo asks to read the advertising identifier, to show how the prompt works.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>The Calendar demo lists your calendars and creates, changes and deletes sample events.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>The Calendar demo adds sample events to your calendar.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>The Calendar demo lists your calendars and creates, changes and deletes sample events.</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 </dict>
