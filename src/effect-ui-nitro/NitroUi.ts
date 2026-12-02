@@ -6,6 +6,8 @@ import { Context } from "effect"
 import type { SharedStyleProps, TextProps, ViewProps } from "nitro-ui-renderer"
 import type { NitroNode } from "./NitroHost"
 import * as Image from "./elements/Image"
+import { ListElement, type ListEvents } from "./elements/List"
+import { ScrollViewElement, type ScrollViewEvents } from "./elements/ScrollView"
 
 /** nitro-ui's layout props (flex, padding, margins...). */
 export type Layout = NonNullable<ViewProps["layout"]>
@@ -107,6 +109,8 @@ export class TextElement<
 export interface Tags<Msg> {
   readonly view: View.Shorthand<ViewElement<Msg, never, Events, "view">>
   readonly text: View.Shorthand<TextElement<Msg, never, Events, "text">>
+  readonly scrollView: View.Shorthand<ScrollViewElement<Msg, never, ScrollViewEvents, "scrollView">>
+  readonly list: ListElement<Msg, never, ListEvents, "list">
   readonly image: Image.ImageElement<Msg, never, Image.ImageEvents, "image">
 }
 
@@ -134,7 +138,9 @@ export const name = "nitro"
 export const tags = {
   view: View.shorthand(new ViewElement("view")),
   text: View.shorthand(new TextElement("text")),
-  image: Image.image
+  image: Image.image,
+  scrollView: View.shorthand(new ScrollViewElement("scrollView")),
+  list: new ListElement("list")
 }
 
 export const vocabulary: View.Vocabulary<Elements> = {

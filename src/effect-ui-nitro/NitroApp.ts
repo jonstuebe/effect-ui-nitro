@@ -6,6 +6,8 @@ import { Application, ViewController, Window } from "nitro-ui-renderer"
 import * as NitroEnvironment from "./NitroEnvironment"
 import * as NitroHost from "./NitroHost"
 import * as ImageHost from "./elements/ImageHost"
+import "./elements/ListHost"
+import "./elements/ScrollViewHost"
 import * as NitroUi from "./NitroUi"
 
 /**

@@ -36,6 +36,17 @@ export interface ElementExtension {
   readonly setProp?: (node: NitroNode, name: string, value: unknown, context: ExtensionContext) => boolean
   readonly remove?: (node: NitroNode, context: ExtensionContext) => void
   readonly commit?: (context: ExtensionContext) => void
+  /** The native view this element's children go in, when it isn't `node.view`. */
+  readonly childContainer?: (node: NitroNode) => ViewSpec
+  /**
+   * Takes a child that owns a view instead of attaching it natively. The
+   * child is already in `parent.children`.
+   */
+  readonly adoptChild?: (parent: NitroNode, child: NitroNode) => void
+  /** Releases a child `adoptChild` took. It's already out of `parent.children`. */
+  readonly releaseChild?: (parent: NitroNode, child: NitroNode) => void
+  /** Called after the element's handlers are stored in `node.events`. */
+  readonly setEvents?: (node: NitroNode, handlers: Renderer.Events["handlers"]) => void
 }
 
 const extensions = new Map<string, ElementExtension>()
@@ -115,8 +126,11 @@ const detach = (node: NitroNode) => {
   parent.children.splice(parent.children.indexOf(node), 1)
   node.parent = undefined
   if (node.view === undefined) return refreshLabel(parent)
-  parent.view!.removeChild(node.view)
-  nitroLayout.NLRemoveChild(getViewLayoutNode(parent.view!), getViewLayoutNode(node.view))
+  const extension = extensions.get(parent.tag)
+  if (extension?.releaseChild !== undefined) return extension.releaseChild(parent, node)
+  const parentView = extension?.childContainer?.(parent) ?? parent.view!
+  parentView.removeChild(node.view)
+  nitroLayout.NLRemoveChild(getViewLayoutNode(parentView), getViewLayoutNode(node.view))
 }
 
 export const make = (rootView: ViewSpec, rootController?: ViewController) => {
@@ -188,7 +202,9 @@ export const make = (rootView: ViewSpec, rootController?: ViewController) => {
       // Text lives in the parent Label. Other text, such as the empty node a
       // blank view leaves, has nowhere to show.
       if (node.view === undefined) return refreshLabel(parent)
-      const parentView = parent.view!
+      const extension = extensions.get(parent.tag)
+      if (extension?.adoptChild !== undefined) return extension.adoptChild(parent, node)
+      const parentView = extension?.childContainer?.(parent) ?? parent.view!
       const before = nativeRefAt(parent, index + 1)
       const parentLayout = getViewLayoutNode(parentView)
       const childLayout = getViewLayoutNode(node.view)
@@ -230,6 +246,7 @@ export const make = (rootView: ViewSpec, rootController?: ViewController) => {
         node.tap = undefined
         view.setGestureRecognizers(undefined)
       }
+      extensions.get(node.tag)?.setEvents?.(node, handlers)
     },
     // After each render: let views apply batched props, then lay out.
     commit() {
