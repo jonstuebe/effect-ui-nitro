@@ -77,14 +77,11 @@ const capabilities = Layer.mergeAll(
   SplashScreen.layer,
   TrackingTransparency.layer,
   StatusBar.layer,
-  MailComposer.layer
-)
-
-export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Permissions.Services | Haptics.Services | Sensors.Services | Camera.Services | ImagePicker.Services | MediaLibrary.Commands | Audio.Services | Video.Services | Location.Services | Notifications.Commands | Biometrics.Services | KeepAwake.Services | ScreenOrientation.Services | SplashScreen.Services | TrackingTransparency.Services | StatusBar.Services | MailComposer.Services
+  MailComposer.layer,
   SMS.layer
 )
 
-export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Permissions.Services | Haptics.Services | Sensors.Services | Camera.Services | ImagePicker.Services | MediaLibrary.Commands | Audio.Services | Video.Services | Location.Services | Notifications.Commands | Biometrics.Services | KeepAwake.Services | ScreenOrientation.Services | SplashScreen.Services | TrackingTransparency.Services | StatusBar.Services | SMS.Services
+export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Permissions.Services | Haptics.Services | Sensors.Services | Camera.Services | ImagePicker.Services | MediaLibrary.Commands | Audio.Services | Video.Services | Location.Services | Notifications.Commands | Biometrics.Services | KeepAwake.Services | ScreenOrientation.Services | SplashScreen.Services | TrackingTransparency.Services | StatusBar.Services | MailComposer.Services | SMS.Services
 
 /**
  * Mounts `component` in each window native opens. The component may only
