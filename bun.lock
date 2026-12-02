@@ -15,6 +15,7 @@
         "app-imagepicker": "workspace:*",
         "app-keepawake": "workspace:*",
         "app-location": "workspace:*",
+        "app-mailcomposer": "workspace:*",
         "app-medialibrary": "workspace:*",
         "app-navigationlargetitle": "workspace:*",
         "app-notifications": "workspace:*",
@@ -108,6 +109,14 @@
     },
     "Modules/Location": {
       "name": "app-location",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+      },
+    },
+    "Modules/MailComposer": {
+      "name": "app-mailcomposer",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -395,6 +404,8 @@
     "app-keepawake": ["app-keepawake@workspace:Modules/KeepAwake"],
 
     "app-location": ["app-location@workspace:Modules/Location"],
+
+    "app-mailcomposer": ["app-mailcomposer@workspace:Modules/MailComposer"],
 
     "app-medialibrary": ["app-medialibrary@workspace:Modules/MediaLibrary"],
 

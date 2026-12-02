@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "mailcomposer"
+  ],
+  "apple": {
+    "moduleName": "MailComposer"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "mailcomposer"
+    ],
+    "cxxLibName": "MailComposer"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
