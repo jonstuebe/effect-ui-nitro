@@ -52,5 +52,7 @@
 	<string>Read air pressure from the barometer.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>The Tracking Transparency demo asks to read the advertising identifier, to show how the prompt works.</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<true/>
 </dict>
 </plist>

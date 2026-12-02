@@ -48,6 +48,7 @@
     "app-screenorientation": "workspace:*",
     "app-splashscreen": "workspace:*",
     "app-trackingtransparency": "workspace:*",
+    "app-statusbar": "workspace:*",
     "react": "19.3.0"
   },
   "workspaces": [
