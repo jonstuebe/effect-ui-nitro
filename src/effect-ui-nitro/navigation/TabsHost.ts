@@ -11,6 +11,7 @@
 //   view is laid out to fill its controller, as StackScreen does.
 import type { ListenerSubscription } from "nitro-ui-renderer"
 import { viewPropsSetters } from "nitro-ui-renderer"
+import { Platform } from "nitro-ui-core"
 import type { ViewController } from "nitro-ui-renderer/hybrids"
 import { type ExtensionContext, NitroNode, registerElement, enclosingController } from "../NitroHost"
 import { makeScreen, makeTabs, type NavigationScreen, type NavigationTabs } from "./TabsNative"
@@ -134,7 +135,9 @@ registerElement(tabScreenTag, {
     const screen = screenStates.get(node)!.screen
     const options = value as NativeTabOptions
     screen.title = options.title
-    screen.tabBarSFSymbol = options.sfSymbol
+    // nitro-ui throws for SF Symbols on Android, which blanks the whole screen.
+    // There the tab shows its title only, unless an `image` icon is given.
+    if (Platform.OS === "ios") screen.tabBarSFSymbol = options.sfSymbol
     screen.tabBarImage = options.image
     screen.tabBarBadge = options.badge
     return true
