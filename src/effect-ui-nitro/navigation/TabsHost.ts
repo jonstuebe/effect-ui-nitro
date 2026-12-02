@@ -12,7 +12,7 @@
 import type { ListenerSubscription } from "nitro-ui-renderer"
 import { viewPropsSetters } from "nitro-ui-renderer"
 import { Platform } from "nitro-ui-core"
-import type { ViewController } from "nitro-ui-renderer/hybrids"
+import { ImageFactory, type ViewController } from "nitro-ui-renderer/hybrids"
 import { attachNavigator, type ExtensionContext, NitroNode, registerElement } from "../NitroHost"
 import { makeScreen, makeTabs, type NavigationScreen, type NavigationTabs } from "./TabsNative"
 
@@ -29,6 +29,8 @@ export interface NativeTabOptions {
   readonly title: string
   readonly sfSymbol: string | undefined
   readonly image: NavigationScreen["tabBarImage"]
+  /** An Android drawable resource name, used on Android with `sfSymbol`. */
+  readonly androidResource: string | undefined
   readonly badge: string | undefined
 }
 
@@ -62,6 +64,17 @@ const syncSelection = (node: NitroNode) => {
   if (state.tabs.selectedIndex !== index) state.tabs.selectedIndex = index
 }
 
+
+// Android drawables by name, loaded once each.
+const resourceImages = new Map<string, NavigationScreen["tabBarImage"]>()
+const resourceImage = (name: string): NavigationScreen["tabBarImage"] => {
+  let image = resourceImages.get(name)
+  if (image === undefined) {
+    image = ImageFactory.loadFromResources(name)
+    resourceImages.set(name, image)
+  }
+  return image
+}
 
 const fillController = (screen: NavigationScreen, prev?: unknown) => {
   const { width, height } = screen.viewController.view.getFrame()
@@ -140,10 +153,16 @@ registerElement(tabScreenTag, {
     const screen = screenStates.get(node)!.screen
     const options = value as NativeTabOptions
     screen.title = options.title
-    // nitro-ui throws for SF Symbols on Android, which blanks the whole screen.
-    // There the tab shows its title only, unless an `image` icon is given.
-    if (Platform.OS === "ios") screen.tabBarSFSymbol = options.sfSymbol
-    screen.tabBarImage = options.image
+    // nitro-ui throws for SF Symbols on Android, which blanks the whole
+    // screen. There the icon is the `android` drawable resource instead.
+    if (Platform.OS === "ios") {
+      screen.tabBarSFSymbol = options.sfSymbol
+      screen.tabBarImage = options.image
+    } else {
+      screen.tabBarImage = options.androidResource !== undefined
+        ? resourceImage(options.androidResource)
+        : options.image
+    }
     screen.tabBarBadge = options.badge
     // nitro-ui applies the icon in afterUpdate(), which our host only calls
     // at commit, after the screen is already in the tab controller. UIKit's

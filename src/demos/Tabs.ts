@@ -88,18 +88,18 @@ export const TabsDemo = NitroUi.component({
       onSelect: (tab) => TabsDemoMessage.SelectedTab({ tab }),
       screens: {
         Home: () => ({
-          options: { title: "Home", tabBarIcon: { sfSymbol: "house" } },
+          options: { title: "Home", tabBarIcon: { sfSymbol: "house", android: "ic_tab_home" } },
           content: Home(h, { onEmit: { RequestedSettings: () => TabsDemoMessage.RequestedSettingsHome() } })
         }),
         Search: () => ({
-          options: { title: "Search", tabBarIcon: { sfSymbol: "magnifyingglass" }, tabBarBadge: 3 },
+          options: { title: "Search", tabBarIcon: { sfSymbol: "magnifyingglass", android: "ic_tab_search" }, tabBarBadge: 3 },
           content: Screen(h).children(
             Title(h, "Search"),
             h.text.typography({ fontSize: 15, color: Color.system.secondaryLabel }).children("Nothing to search yet.")
           )
         }),
         Settings: () => ({
-          options: { title: "Settings", tabBarIcon: { sfSymbol: "gearshape" } },
+          options: { title: "Settings", tabBarIcon: { sfSymbol: "gearshape", android: "ic_tab_settings" } },
           content: Screen(h).children(
             Title(h, "Settings"),
             h.text.typography({ fontSize: 15, color: Color.system.secondaryLabel }).children(`Selected tab: ${model.tab._tag}`),

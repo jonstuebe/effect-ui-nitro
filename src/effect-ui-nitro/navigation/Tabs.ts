@@ -39,7 +39,20 @@ export interface Tab {
  * `{ sfSymbol }` with a checked SF Symbol name) and `tabBarBadge`. `lazy`
  * isn't offered: every screen is mounted so it keeps its state.
  */
-export type TabOptions = Omit<TabNavigationOptions, "lazy">
+export type TabOptions = Omit<TabNavigationOptions, "lazy" | "tabBarIcon"> & {
+  readonly tabBarIcon?: TabIcon
+}
+
+type SFSymbolIcon = Extract<NonNullable<TabNavigationOptions["tabBarIcon"]>, { sfSymbol: unknown }>
+
+/**
+ * A tab icon: an image on both platforms, or an SF Symbol on iOS with an
+ * optional `android` drawable resource name (in android/app/src/main/res/
+ * drawable). SF Symbols don't exist on Android.
+ */
+export type TabIcon =
+  | Exclude<NonNullable<TabNavigationOptions["tabBarIcon"]>, SFSymbolIcon>
+  | (SFSymbolIcon & { readonly android?: string })
 
 /** The events of the `navTabs` element. */
 export interface TabsEvents {
@@ -86,6 +99,7 @@ export class TabScreenElement<
       title: options.title ?? fallbackTitle,
       sfSymbol: icon !== undefined && "sfSymbol" in icon ? icon.sfSymbol : undefined,
       image: icon !== undefined && "sfSymbol" in icon ? undefined : icon,
+      androidResource: icon !== undefined && "sfSymbol" in icon ? icon.android : undefined,
       badge: options.tabBarBadge?.toString()
     }
     return this.prop("tabOptions", native)
