@@ -12,7 +12,11 @@ const SensorState = Schema.Struct({
   isOn: Schema.Boolean,
   reading: Schema.String,
   count: Schema.Number,
-  firstTimestamp: Schema.Number,
+  // For the rate: the gaps between readings while the sensor was running,
+  // and how many there were. A gap long enough to be a pause (the app was in
+  // the background) is left out of both.
+  runningSeconds: Schema.Number,
+  runningGaps: Schema.Number,
   lastTimestamp: Schema.Number,
   error: Schema.String
 })
@@ -48,10 +52,14 @@ const initialSensor: SensorState = {
   isOn: false,
   reading: "",
   count: 0,
-  firstTimestamp: 0,
+  runningSeconds: 0,
+  runningGaps: 0,
   lastTimestamp: 0,
   error: ""
 }
+
+/** A gap between readings longer than this was a pause, not the sensor running slowly. */
+const pauseSeconds = (intervalMs: number) => Math.max(1, (5 * intervalMs) / 1000)
 
 const n = (value: number, digits = 2) => (value >= 0 ? " " : "") + value.toFixed(digits)
 const xyz = ({ x, y, z }: Sensors.Vector3) => `x ${n(x)}  y ${n(y)}  z ${n(z)}`
@@ -114,8 +122,9 @@ const status = (state: SensorState): string => {
   if (!state.isOn) return state.count === 0 ? "Available. Off." : `Off. ${state.count} readings.`
   if (state.count === 0) return "Waiting for the first reading…"
   // Readings per second from the sensor's own timestamps, to check the interval.
-  const seconds = state.lastTimestamp - state.firstTimestamp
-  const rate = state.count > 1 && seconds > 0 ? ` (${((state.count - 1) / seconds).toFixed(1)} per second)` : ""
+  const rate = state.runningGaps > 0 && state.runningSeconds > 0
+    ? ` (${(state.runningGaps / state.runningSeconds).toFixed(1)} per second)`
+    : ""
   return `On. ${state.count} readings${rate}.`
 }
 
@@ -161,14 +170,14 @@ export const SensorsDemo = NitroUi.component({
       return $.evolve({
         [sensor]: state.isOn
           ? { ...state, isOn: false }
-          : { ...state, isOn: true, count: 0, reading: "", error: "", firstTimestamp: 0, lastTimestamp: 0 }
+          : { ...state, isOn: true, count: 0, reading: "", error: "", runningSeconds: 0, runningGaps: 0, lastTimestamp: 0 }
       })
     },
     // Changing the interval changes each Subscription's key, so running sensors restart at the new one.
     ClickedInterval: ($) => {
       const next = intervals[(intervals.indexOf($.model.intervalMs as (typeof intervals)[number]) + 1) % intervals.length]!
       const restart = (state: SensorState): SensorState =>
-        state.isOn ? { ...state, count: 0, firstTimestamp: 0, lastTimestamp: 0 } : state
+        state.isOn ? { ...state, count: 0, runningSeconds: 0, runningGaps: 0, lastTimestamp: 0 } : state
       return $.evolve({
         intervalMs: next,
         accelerometer: restart,
@@ -181,12 +190,18 @@ export const SensorsDemo = NitroUi.component({
     ClickedInvalidInterval: ($) => $.evolve({ isTryingInvalidInterval: true, invalidIntervalResult: "Starting…" }),
     Read: ($, { reading, sensor, timestamp }) => {
       const state = $.model[sensor]
+      const gap = timestamp - state.lastTimestamp
+      // Sensors pause while the app is in the background, so the first reading
+      // after coming back follows a long gap. Leave it out, so the rate is
+      // readings per second of running time.
+      const isRunningGap = state.count > 0 && gap > 0 && gap <= pauseSeconds($.model.intervalMs)
       return $.evolve({
         [sensor]: {
           ...state,
           reading,
           count: state.count + 1,
-          firstTimestamp: state.count === 0 ? timestamp : state.firstTimestamp,
+          runningSeconds: state.runningSeconds + (isRunningGap ? gap : 0),
+          runningGaps: state.runningGaps + (isRunningGap ? 1 : 0),
           lastTimestamp: timestamp
         }
       })

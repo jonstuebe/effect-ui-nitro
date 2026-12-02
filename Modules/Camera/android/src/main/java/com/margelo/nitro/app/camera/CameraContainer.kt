@@ -1,6 +1,7 @@
 package com.margelo.nitro.app.camera
 
 import android.content.Context
+import android.graphics.Canvas
 import androidx.camera.view.PreviewView
 import com.margelo.nitro.renderer.NitroViewGroup
 
@@ -41,6 +42,17 @@ internal class CameraContainer(context: Context) : NitroViewGroup(context) {
       MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
       MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
     )
+  }
+
+  // PreviewView fills by scaling its TextureView past its own edges, and
+  // clipChildren only clips each child to its own (scaled) bounds; nitro-ui
+  // turns it off anyway. Clip at this view's edge so the preview never draws
+  // over its neighbours, whatever the scale type, facing or rotation.
+  override fun dispatchDraw(canvas: Canvas) {
+    val save = canvas.save()
+    canvas.clipRect(0, 0, width, height)
+    super.dispatchDraw(canvas)
+    canvas.restoreToCount(save)
   }
 
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {

@@ -2,7 +2,13 @@ package com.margelo.nitro.app.camera
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.OptIn
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
+import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.CameraState
 import androidx.camera.core.ImageCapture
@@ -12,9 +18,12 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import com.margelo.nitro.renderer.AndroidHost
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * One camera view's CameraX use cases, bound to the Activity's lifecycle
@@ -35,7 +44,34 @@ internal class CameraBinding(
 
   private var provider: ProcessCameraProvider? = null
   private var camera: Camera? = null
+  private var owner: LifecycleOwner? = null
   private var active = false
+  private val handler = Handler(Looper.getMainLooper())
+
+  /**
+   * Reports a camera that opened but never sends frames (the emulator's
+   * extra back camera does that) instead of leaving the view starting
+   * forever. Armed whenever frames are expected; waits while the app is in
+   * the background, where CameraX closes the camera.
+   */
+  private val readyTimeout = object : Runnable {
+    override fun run() {
+      if (camera == null) return
+      if (owner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != true) {
+        handler.postDelayed(this, READY_TIMEOUT_MS)
+        return
+      }
+      onError(CameraMountError(
+        CameraMountErrorCode.TIMEOUT,
+        "The camera opened but sent no frames within ${READY_TIMEOUT_MS / 1000} seconds."
+      ))
+    }
+  }
+
+  private fun armReadyTimeout() {
+    handler.removeCallbacks(readyTimeout)
+    handler.postDelayed(readyTimeout, READY_TIMEOUT_MS)
+  }
 
   var facing = CameraFacing.BACK
     set(value) {
@@ -61,8 +97,15 @@ internal class CameraBinding(
     }
 
   // A fresh preview stream says it's showing frames by going to STREAMING.
+  // It goes back to IDLE when the camera closes, as in the background, so
+  // wait for frames again from then on.
   private val streamObserver = Observer<PreviewView.StreamState> { state ->
-    if (state == PreviewView.StreamState.STREAMING) onReady()
+    if (state == PreviewView.StreamState.STREAMING) {
+      handler.removeCallbacks(readyTimeout)
+      onReady()
+    } else if (camera != null) {
+      armReadyTimeout()
+    }
   }
 
   private val cameraStateObserver = Observer<CameraState> { state ->
@@ -107,8 +150,28 @@ internal class CameraBinding(
 
   fun takePicture(quality: Double, resolve: (CapturedPicture) -> Unit, reject: (Throwable) -> Unit) {
     if (camera == null) return reject(IllegalStateException("The camera isn't running."))
+    if (previewView.previewStreamState.value != PreviewView.StreamState.STREAMING) {
+      return reject(IllegalStateException("The camera isn't showing frames yet."))
+    }
     previewView.display?.let { imageCapture.targetRotation = it.rotation }
     val cacheDir = previewView.context.cacheDir
+    // A capture that never completes fails instead of hanging; whichever of
+    // the result and the timeout comes first settles the promise.
+    val settled = AtomicBoolean(false)
+    val timeout = Runnable {
+      if (settled.compareAndSet(false, true)) {
+        reject(IllegalStateException("The camera didn't finish the picture within ${CAPTURE_TIMEOUT_MS / 1000} seconds."))
+      }
+    }
+    handler.postDelayed(timeout, CAPTURE_TIMEOUT_MS)
+    val settle = { result: Result<CapturedPicture> ->
+      mainExecutor.execute {
+        if (settled.compareAndSet(false, true)) {
+          handler.removeCallbacks(timeout)
+          result.fold(resolve, reject)
+        }
+      }
+    }
     imageCapture.takePicture(encoder, object : ImageCapture.OnImageCapturedCallback() {
       override fun onCaptureSuccess(image: ImageProxy) {
         val result = try {
@@ -118,12 +181,11 @@ internal class CameraBinding(
         } finally {
           image.close()
         }
-        mainExecutor.execute { result.fold(resolve, reject) }
+        settle(result)
       }
 
       override fun onError(exception: ImageCaptureException) {
-        val error = IllegalStateException("The camera couldn't take the picture: ${exception.message}", exception)
-        mainExecutor.execute { reject(error) }
+        settle(Result.failure(IllegalStateException("The camera couldn't take the picture: ${exception.message}", exception)))
       }
     })
   }
@@ -131,7 +193,7 @@ internal class CameraBinding(
   private fun bind() {
     val provider = provider ?: return
     unbind()
-    val selector = if (facing == CameraFacing.FRONT) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+    val selector = primaryCameraSelector(facing)
     val hasCamera = try {
       provider.hasCamera(selector)
     } catch (_: Exception) {
@@ -142,7 +204,7 @@ internal class CameraBinding(
       onError(CameraMountError(CameraMountErrorCode.UNAVAILABLE, "This device has no $side camera."))
       return
     }
-    val owner = try {
+    val activity = try {
       AndroidHost.activity
     } catch (error: IllegalStateException) {
       onError(CameraMountError(CameraMountErrorCode.CONFIGURATION, "There's no screen to show the camera on."))
@@ -150,17 +212,21 @@ internal class CameraBinding(
     }
     preview.surfaceProvider = previewView.surfaceProvider
     val bound = try {
-      provider.bindToLifecycle(owner, selector, preview, imageCapture)
+      provider.bindToLifecycle(activity, selector, preview, imageCapture)
     } catch (error: RuntimeException) {
       onError(CameraMountError(CameraMountErrorCode.CONFIGURATION, "The camera couldn't open: ${error.message}"))
       return
     }
     camera = bound
+    owner = activity
+    armReadyTimeout()
     bound.cameraControl.setLinearZoom(zoom.coerceIn(0.0, 1.0).toFloat())
     bound.cameraInfo.cameraState.observeForever(cameraStateObserver)
   }
 
   private fun unbind() {
+    handler.removeCallbacks(readyTimeout)
+    owner = null
     camera?.cameraInfo?.cameraState?.removeObserver(cameraStateObserver)
     camera = null
     provider?.unbind(preview, imageCapture)
@@ -173,7 +239,39 @@ internal class CameraBinding(
     else -> "The camera stopped (CameraX error $code)."
   }
 
+  /**
+   * The facing's primary camera: the one with the lowest camera ID. CameraX
+   * otherwise takes whichever its filtered list puts first, which on the
+   * emulator can be a second back camera from another provider (ID 10) that
+   * opens but never sends frames. Phones list their main camera for each
+   * facing first, as ID 0 and 1.
+   */
+  @OptIn(markerClass = [ExperimentalCamera2Interop::class])
+  private fun primaryCameraSelector(facing: CameraFacing): CameraSelector {
+    val lens = if (facing == CameraFacing.FRONT) CameraSelector.LENS_FACING_FRONT else CameraSelector.LENS_FACING_BACK
+    return CameraSelector.Builder()
+      .requireLensFacing(lens)
+      .addCameraFilter { infos: List<CameraInfo> ->
+        val primary = infos.minWithOrNull(compareBy<CameraInfo>(
+          { cameraId(it)?.toIntOrNull() ?: Int.MAX_VALUE },
+          { cameraId(it) ?: "" }
+        ))
+        listOfNotNull(primary)
+      }
+      .build()
+  }
+
+  @OptIn(markerClass = [ExperimentalCamera2Interop::class])
+  private fun cameraId(info: CameraInfo): String? = try {
+    Camera2CameraInfo.from(info).cameraId
+  } catch (_: IllegalArgumentException) {
+    null
+  }
+
   companion object {
+    private const val READY_TIMEOUT_MS = 10_000L
+    private const val CAPTURE_TIMEOUT_MS = 15_000L
+
     // Rotating and compressing a full-size picture is too slow for the main thread.
     private val encoder = Executors.newSingleThreadExecutor()
   }
