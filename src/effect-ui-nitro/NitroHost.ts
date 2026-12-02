@@ -47,6 +47,13 @@ export interface ElementExtension {
   readonly releaseChild?: (parent: NitroNode, child: NitroNode) => void
   /** Called after the element's handlers are stored in `node.events`. */
   readonly setEvents?: (node: NitroNode, handlers: Renderer.Events["handlers"]) => void
+  /**
+   * When true, the host keeps this element's children in the node tree and
+   * the layout tree but leaves its native view's children to the extension,
+   * which applies them in `commit` (the stack batches screen changes so
+   * UIKit sees one transition per commit).
+   */
+  readonly managesChildren?: boolean
 }
 
 const extensions = new Map<string, ElementExtension>()
@@ -120,6 +127,8 @@ const nativeRefAt = (parent: NitroNode, index: number): NitroNode | undefined =>
   return undefined
 }
 
+const managesChildren = (node: NitroNode): boolean => extensions.get(node.tag)?.managesChildren === true
+
 const detach = (node: NitroNode) => {
   const parent = node.parent
   if (parent === undefined) return
@@ -129,7 +138,7 @@ const detach = (node: NitroNode) => {
   const extension = extensions.get(parent.tag)
   if (extension?.releaseChild !== undefined) return extension.releaseChild(parent, node)
   const parentView = extension?.childContainer?.(parent) ?? parent.view!
-  parentView.removeChild(node.view)
+  if (!managesChildren(parent)) parentView.removeChild(node.view)
   nitroLayout.NLRemoveChild(getViewLayoutNode(parentView), getViewLayoutNode(node.view))
 }
 
@@ -208,11 +217,12 @@ export const make = (rootView: ViewSpec, rootController?: ViewController) => {
       const before = nativeRefAt(parent, index + 1)
       const parentLayout = getViewLayoutNode(parentView)
       const childLayout = getViewLayoutNode(node.view)
+      const native = !managesChildren(parent)
       if (before === undefined) {
-        parentView.appendChild(node.view)
+        if (native) parentView.appendChild(node.view)
         nitroLayout.NLAppendChild(parentLayout, childLayout)
       } else {
-        parentView.insertBefore(node.view, before.view!)
+        if (native) parentView.insertBefore(node.view, before.view!)
         nitroLayout.NLInsertBefore(parentLayout, childLayout, getViewLayoutNode(before.view!))
       }
     },

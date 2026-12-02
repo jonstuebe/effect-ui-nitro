@@ -3,6 +3,7 @@ import { Counter } from "./Counter"
 import { EnvironmentDemo } from "./demos/Environment"
 import { ImageDemo } from "./demos/Image"
 import { ScrollList } from "./demos/ScrollList"
+import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 
 const demos = {
@@ -10,6 +11,7 @@ const demos = {
   environment: () => NitroApp.register(EnvironmentDemo, {}),
   image: () => NitroApp.register(ImageDemo, {}),
   scrollList: () => NitroApp.register(ScrollList, {}),
+  stack: () => NitroApp.register(StackNavigation, {}),
   tabs: () => NitroApp.register(TabsDemo, {})
 }
 
