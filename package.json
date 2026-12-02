@@ -13,7 +13,8 @@
     "react": "19.3.0",
     "app-sharesheet": "workspace:*",
     "app-clipboard": "workspace:*",
-    "app-filesystem": "workspace:*"
+    "app-filesystem": "workspace:*",
+    "app-securestore": "workspace:*"
   },
   "workspaces": [
     "Modules/*"
