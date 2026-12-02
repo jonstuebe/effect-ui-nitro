@@ -479,6 +479,33 @@ The adapter state is ble-plx's six: `unknown`, `unsupported`, `unauthorized`, `p
 
 Device ids differ: a `UUID` the iOS device made up for that peripheral, a MAC address on Android. iOS negotiates the MTU itself, so `RequestMtu` only reports it there; Android asks for it. iOS reports `unknown` for the state until the permission's been asked for, rather than prompting. The iOS simulator has no Bluetooth: it reports `unsupported` and every operation fails with `BluetoothUnsupported`. Classic Bluetooth, the peripheral role, bonding, background scanning and state restoration aren't ported. The usage string is `NSBluetoothAlwaysUsageDescription` in `ios/NitroUI/Info.plist`; the manifest has the Android permissions, with `BLUETOOTH_SCAN` marked `neverForLocation`. `src/demos/Bluetooth.ts` shows the state, the permission, scanning with filters, connecting, services, reading Device Name, Battery Level and Manufacturer Name, Battery Level notifications, RSSI, MTU, and three typed failures.
 
+## SVG
+
+nitro-ui has no SVG and Expo has no SVG package of its own (it uses `react-native-svg`), so `Modules/Svg` is an app-local native view, `SvgView`, that draws one SVG document as vectors: [SwiftDraw](https://github.com/swhitty/SwiftDraw) (zlib licence, a Swift package pinned in the module's `Package.swift`) parses it and draws with Core Graphics in the view's `draw(_:)` on iOS, and [AndroidSVG](https://github.com/BigBadaboom/androidsvg) (Apache 2.0, in the module's `android/build.gradle`) draws it on the view's `Canvas` in `onDraw` on Android. Both redraw from the vectors at the view's size and the screen's scale, so a drawing stays sharp at any size; neither caches a bitmap. CoreSVG, which UIKit uses for SVG in asset catalogs, is private API. `src/effect-ui-nitro/Svg.ts` has two layers on that one view:
+
+- `Svg.image(h)` draws a document from markup (`{ xml }`, as react-native-svg's `SvgXml`) or a URI (`{ uri }`, `https://` or `file://`, as `SvgUri`), with expo-image's `contentFit` (`contain`, `cover`, `fill`) and `tintColor`, and `load` (the drawing's own size) and `error` events. The error is typed: `InvalidSvg` for markup the renderer can't parse, `SvgLoadFailed` (with the `uri`, and the HTTP `status` when the server answered) for one that couldn't be read.
+- `Svg.svg(h)` holds shapes made from the model: `Svg.g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon` and `text` (react-native-svg's `G`, `Path`...), each taking its geometry and `fill`, `stroke`, `strokeWidth`, `strokeDasharray`, `opacity`, `transform` and the rest. Shapes are elements without a native view: the host keeps them in its tree and, at each commit, writes a changed drawing out as SVG markup for the root's one native view. A chart is one view and one parse however many shapes it has, rather than a native view per shape, and the renderers stay the same for both layers.
+
+```ts
+view: (h, model) => [
+  Svg.image(h)
+    .source({ xml: starXml })
+    .tintColor(Color.dynamic("#ff3b30", "#ff9f0a")) // follows dark mode
+    .layout({ width: 48, height: 48 })
+    .on("error", ({ error }) => Message.Failed({ error })), // InvalidSvg | SvgLoadFailed
+  Svg.svg(h).viewBox([0, 0, 100, 100]).layout({ width: 120, height: 120 }).children(
+    Svg.circle({ cx: 50, cy: 50, r: 40, fill: "none", stroke: Color.system.fill, strokeWidth: 10 }),
+    Svg.circle({
+      cx: 50, cy: 50, r: 40, fill: "none", stroke: Color.system.blue, strokeWidth: 10,
+      strokeDasharray: [2 * Math.PI * 40 * model.progress, 1000],
+      transform: "rotate(-90 50 50)"
+    })
+  )
+]
+```
+
+Give either a size through layout: neither has an intrinsic size, and `aspectRatio` needs a `width` beside it. Colors take a `Color.dynamic` anywhere, the tint and shapes' paints included, and redraw when the scheme changes; shape colors are written as `#rrggbb` with a separate opacity, which every renderer reads. The tint replaces every non-transparent pixel with the color, keeping its alpha, as expo-image's does. Markup parses on the main thread as it's set, since it's an icon or a small chart; a URI is read and parsed off it, and a new source clears the old drawing at once. The two renderers differ at the edges: SwiftDraw rejects a document with neither a `width` nor a `viewBox` (`InvalidSvg`), where AndroidSVG draws it at its own size; text uses each platform's fonts; and SVG features beyond the static subset (animation, scripts, `foreignObject`) draw on neither. Shapes have no touch events, and gradients, clip paths, masks and `<use>` aren't shape elements yet (they work in markup). There are no Commands, so `NitroApp` provides nothing. `src/demos/Svg.ts` shows a tinted inline icon, a remote SVG, a file written with `FileSystem` and drawn from its `file://` URI, a drawing resized and refitted, four typed failures, and a progress ring and bar chart driven by buttons.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
