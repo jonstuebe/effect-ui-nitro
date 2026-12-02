@@ -8,13 +8,14 @@ internal import UniformTypeIdentifiers
 /// Copies picked media into Caches/ImagePicker and describes it. Runs on
 /// the item provider's background queues.
 enum MediaFiles {
-  static func copyImage(from source: URL, suggestedName: String?, quality: Double) throws -> PickedAsset {
+  static func copyImage(from source: URL, originalName: String?, suggestedName: String?, quality: Double) throws -> PickedAsset {
     let ext = source.pathExtension.isEmpty ? "jpg" : source.pathExtension.lowercased()
     if quality < 1 {
       guard let image = UIImage(contentsOfFile: source.path) else {
         throw RuntimeError("The picked image couldn't be decoded.")
       }
-      return try write(image, quality: quality, fileName: suggestedName.map { "\($0).jpg" })
+      // Re-encoded as JPEG, so the name says so.
+      return try write(image, quality: quality, fileName: fileName(originalName, suggestedName, source: source, ext: "jpg"))
     }
     // Full quality: the original bytes, so nothing is lost to re-encoding.
     let destination = try newFile(extension: ext)
@@ -25,7 +26,7 @@ enum MediaFiles {
       width: size.width,
       height: size.height,
       type: .image,
-      fileName: suggestedName.map { "\($0).\(ext)" },
+      fileName: fileName(originalName, suggestedName, source: source, ext: ext),
       fileSize: fileSize(of: destination),
       mimeType: mimeType(of: ext),
       duration: nil
@@ -51,7 +52,7 @@ enum MediaFiles {
     )
   }
 
-  static func copyVideo(from source: URL, suggestedName: String?) throws -> PickedAsset {
+  static func copyVideo(from source: URL, originalName: String?, suggestedName: String?) throws -> PickedAsset {
     let ext = source.pathExtension.isEmpty ? "mov" : source.pathExtension.lowercased()
     let destination = try newFile(extension: ext)
     try FileManager.default.copyItem(at: source, to: destination)
@@ -70,11 +71,33 @@ enum MediaFiles {
       width: width,
       height: height,
       type: .video,
-      fileName: suggestedName.map { "\($0).\(ext)" },
+      fileName: fileName(originalName, suggestedName, source: source, ext: ext),
       fileSize: fileSize(of: destination),
       mimeType: mimeType(of: ext),
       duration: seconds.isFinite ? (seconds * 1000).rounded() : nil
     )
+  }
+
+  /// The name to report for a copy whose bytes have the extension `ext`:
+  /// the asset's original name when its extension names the same type
+  /// (`IMG_0005.JPG` for `jpeg`), else that name's stem with `ext`. Without
+  /// the original, the picker's suggested name with the picker file's own
+  /// extension, as it spelled it.
+  private static func fileName(_ originalName: String?, _ suggestedName: String?, source: URL, ext: String) -> String? {
+    if let originalName {
+      let original = URL(fileURLWithPath: originalName)
+      let stem = original.deletingPathExtension().lastPathComponent
+      return sameType(original.pathExtension, ext) ? originalName : "\(stem).\(ext)"
+    }
+    guard let suggestedName else { return nil }
+    let sourceExt = source.pathExtension
+    return "\(suggestedName).\(sameType(sourceExt, ext) ? sourceExt : ext)"
+  }
+
+  private static func sameType(_ a: String, _ b: String) -> Bool {
+    if a.caseInsensitiveCompare(b) == .orderedSame { return !a.isEmpty }
+    guard let typeA = UTType(filenameExtension: a), let typeB = UTType(filenameExtension: b) else { return false }
+    return typeA == typeB
   }
 
   private static func newFile(extension ext: String) throws -> URL {
