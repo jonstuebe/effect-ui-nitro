@@ -93,7 +93,7 @@ export class VideoElement<
 > extends View.ElementBuilder<Msg, R, VideoEvents, NitroNode, typeof tag> {
   declare readonly "~With"?: VideoElement<Msg, R | this["~Add"]>
 
-  /** Give it a size: `flex`, or a `height` (or `aspectRatio`, such as 16 / 9). */
+  /** Give it a size: `flex`, a `height`, or `aspectRatio` (such as 16 / 9) together with a `width` such as "100%"; `aspectRatio` alone gives it no height. */
   layout(layout: NitroUi.Layout): this {
     return this.prop("layout", layout)
   }

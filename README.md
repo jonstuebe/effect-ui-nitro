@@ -236,7 +236,7 @@ nitro-ui has no video, so `Modules/Video` is an app-local native view modelled o
 ```ts
 view: (h, model) =>
   Video.view(h)
-    .layout({ aspectRatio: 16 / 9 })
+    .layout({ width: "100%", aspectRatio: 16 / 9 }) // aspectRatio needs a width
     .source("https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8")
     .playing(model.playing)
     .muted(model.muted)

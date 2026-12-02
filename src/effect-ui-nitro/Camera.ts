@@ -75,7 +75,7 @@ export class CameraElement<
 > extends View.ElementBuilder<Msg, R, CameraEvents, NitroNode, typeof tag> {
   declare readonly "~With"?: CameraElement<Msg, R | this["~Add"]>
 
-  /** Give it a size: `flex`, or a `height` (or `aspectRatio`). */
+  /** Give it a size: `flex`, a `height`, or `aspectRatio` together with a `width` such as "100%"; `aspectRatio` alone gives it no height. */
   layout(layout: NitroUi.Layout): this {
     return this.prop("layout", layout)
   }
