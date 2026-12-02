@@ -48,6 +48,22 @@ ClickedShare: ($) =>
 
 `completed` is false when the person closes the sheet without picking anything. On iOS it's also false when they cancel inside the target (the Mail composer); Android only reports which app they picked. `target` is the `UIActivity.ActivityType` on iOS, and the picked app's package name on Android. `src/demos/Share.ts` shows success, cancel and failure.
 
+## Secure store
+
+Encrypted key-value storage after `expo-secure-store`, in the app-local `Modules/SecureStore`: the Keychain on iOS (generic-password items), and on Android AES-256-GCM under an Android Keystore key, with the ciphertext in a private SharedPreferences file (not the deprecated `EncryptedSharedPreferences`). Values survive app restarts. `src/effect-ui-nitro/SecureStore.ts` wraps it as three `Command.Service`s, `GetItem`, `SetItem` and `DeleteItem`, which `NitroApp` provides, and exports `getItem`, `setItem` and `deleteItem` as plain Effects for use elsewhere:
+
+```ts
+ClickedSave: ($) =>
+  $.run(SetItem.make({ key: "session.token", value: token }).pipe(Command.match({
+    onSuccess: () => Message.SucceededSaveToken(),
+    onFailure: ({ code, reason }) => Message.FailedSaveToken({ code, reason })
+  })))
+```
+
+Keys may hold letters, digits, `.`, `-` and `_`, and values at most 2048 bytes (Expo's documented limit, which Expo only warns about). Failures are a `SecureStoreError` with a `code`: `InvalidKey`, `ValueTooLarge`, `AuthenticationCancelled`, `AuthenticationUnavailable`, `AuthenticationFailed` or `Failed`. `GetItem` succeeds with `null` when there's no value.
+
+Options follow Expo: `keychainService` groups entries, `keychainAccessible` sets the iOS `kSecAttrAccessible` (Android ignores it), and `requireAuthentication` (`"biometry"` or `"deviceCredentials"`) protects an entry with Face ID, Touch ID or the passcode on iOS and BiometricPrompt on Android, with `authenticationPrompt` as the prompt's message. iOS prompts only to read or overwrite a protected entry; Android prompts for every read and write. `deviceCredentials` needs Android 11. Changing the enrolled biometrics invalidates a `biometry` entry: it then reads as `null`. `src/demos/SecureStore.ts` shows each path.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
