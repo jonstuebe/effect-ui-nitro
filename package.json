@@ -14,7 +14,8 @@
     "app-sharesheet": "workspace:*",
     "app-clipboard": "workspace:*",
     "app-filesystem": "workspace:*",
-    "app-securestore": "workspace:*"
+    "app-securestore": "workspace:*",
+    "app-haptics": "workspace:*"
   },
   "workspaces": [
     "Modules/*"

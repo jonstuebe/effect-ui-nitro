@@ -8,6 +8,7 @@
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@main",
         "app-clipboard": "workspace:*",
         "app-filesystem": "workspace:*",
+        "app-haptics": "workspace:*",
         "app-navigationlargetitle": "workspace:*",
         "app-securestore": "workspace:*",
         "app-sharesheet": "workspace:*",
@@ -36,6 +37,14 @@
     },
     "Modules/FileSystem": {
       "name": "app-filesystem",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+      },
+    },
+    "Modules/Haptics": {
+      "name": "app-haptics",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -236,6 +245,8 @@
     "app-clipboard": ["app-clipboard@workspace:Modules/Clipboard"],
 
     "app-filesystem": ["app-filesystem@workspace:Modules/FileSystem"],
+
+    "app-haptics": ["app-haptics@workspace:Modules/Haptics"],
 
     "app-navigationlargetitle": ["app-navigationlargetitle@workspace:Modules/NavigationLargeTitle"],
 
