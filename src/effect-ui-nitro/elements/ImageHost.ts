@@ -77,6 +77,18 @@ const remoteEntry = (source: RemoteSource, view: ImageView): RemoteEntry => {
     throw new Error(message)
   }
   const loader = new ImageLoader(async () => {
+    // A local file, such as a picked photo: decoded by nitro-ui, which
+    // applies its EXIF orientation. It's decoded at full size.
+    if (uri.startsWith("file://")) {
+      const path = decodeURIComponent(uri.slice("file://".length))
+      try {
+        const image = await ImageFactory.loadFromFileAsync(path)
+        settle({ _tag: "load", payload: { uri, url: uri, byteLength: undefined } })
+        return image
+      } catch (cause) {
+        return fail(uri, undefined, cause instanceof Error ? cause.message : String(cause))
+      }
+    }
     // The loader calls this when the view first becomes visible, so it has
     // been laid out: request the image at its pixel size.
     const { width, height } = view.getFrame()

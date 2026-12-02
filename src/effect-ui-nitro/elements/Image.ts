@@ -22,8 +22,8 @@ export interface PixelSize {
 }
 
 /**
- * An image downloaded over HTTP. Views showing the same `uri` share one
- * loader and one download.
+ * An image downloaded over HTTP, or read from a `file://` URI. Views showing
+ * the same `uri` share one loader and one download.
  */
 export interface RemoteSource {
   /** The image's identity and, without `sized`, the URL to fetch. Also the default `recyclingKey`. */
