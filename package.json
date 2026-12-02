@@ -19,6 +19,7 @@
     "app-sensors": "workspace:*",
     "app-sharesheet": "workspace:*",
     "app-splashscreen": "workspace:*",
+    "app-statusbar": "workspace:*",
     "app-textinputtraits": "workspace:*",
     "app-trackingtransparency": "workspace:*",
     "app-video": "workspace:*",

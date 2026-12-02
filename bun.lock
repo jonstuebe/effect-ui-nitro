@@ -24,6 +24,7 @@
         "app-sensors": "workspace:*",
         "app-sharesheet": "workspace:*",
         "app-splashscreen": "workspace:*",
+        "app-statusbar": "workspace:*",
         "app-textinputtraits": "workspace:*",
         "app-trackingtransparency": "workspace:*",
         "app-video": "workspace:*",
@@ -179,6 +180,13 @@
     },
     "Modules/SplashScreen": {
       "name": "app-splashscreen",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/StatusBar": {
+      "name": "app-statusbar",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -405,6 +413,8 @@
     "app-sharesheet": ["app-sharesheet@workspace:Modules/ShareSheet"],
 
     "app-splashscreen": ["app-splashscreen@workspace:Modules/SplashScreen"],
+
+    "app-statusbar": ["app-statusbar@workspace:Modules/StatusBar"],
 
     "app-textinputtraits": ["app-textinputtraits@workspace:Modules/TextInputTraits"],
 
