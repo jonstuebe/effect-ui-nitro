@@ -252,6 +252,32 @@ ClickedSkip: ($) =>
 
 Seeking is a Command rather than a `currentTime` prop because it's something that happens once, not state: the time moves by itself while playing, and setting a prop to the value it already has wouldn't seek again. `Seek` takes the video with `.id(...)` (default `"default"`) and fails when none is on screen, before the source has loaded, or when another seek replaces it. The native controls, the end of the video, an error, audio focus loss on Android and leaving the screen can all stop playback, so keep the model's `playing` in step with `playingChange`; playing again after the end starts over. The player exists while the view is in a window: it's released when the view unmounts or its screen is covered, and opens the source again at the same time when it comes back (the status goes `idle`, then `loading`). `timeUpdate` fires at the interval (default 1 second) while playing, once the source has loaded (so the duration is known while paused), after each seek, and where playback stops; with no `timeUpdate` handler native doesn't tick. iOS seeks exactly and resolves when the frame is reached; ExoPlayer seeks to the nearest frame and resolves at once. Playing unmuted sets the iOS audio session to `.playback`, so sound plays with the ringer off; Android takes audio focus unless muted. On Android the video draws on a `SurfaceView`, so `cornerRadius` doesn't clip it. Picture-in-picture, fullscreen, DRM, subtitles and audio tracks, volume and playback rate, thumbnails, preloading, lock-screen controls and Expo's shared `VideoPlayer` object aren't ported; iOS's controls still show their fullscreen button. `src/demos/Video.ts` shows an MP4, an HLS stream, a broken URL's error, every prop, seeking and a typed failure.
 
+## Location
+
+nitro-ui has no location API, so `Modules/Location` is an app-local Nitro module modelled on `expo-location`'s foreground API: Core Location on iOS (a `CLLocationManager` per request or watcher, `CLGeocoder` for addresses), and on Android the framework `LocationManager` through `LocationManagerCompat` (`androidx.core`, declared in the module's `android/build.gradle`) and `Geocoder`, so the app needs no Google Play Services. Expo uses Play Services' fused provider there; Android 12 and later have a fused provider of their own, which the module prefers, and before that it picks GPS for `high` accuracy and above and the network provider below. `src/effect-ui-nitro/Location.ts` wraps it as the `GetCurrentPosition`, `GetLastKnownPosition`, `HasServicesEnabled` and `ReverseGeocode` Commands and the `onPosition` and `onHeading` Subscriptions, which `NitroApp` provides with `Location.layer`. The foreground permission goes through the Permissions module: `GetForegroundPermissions` and `RequestForegroundPermissions` are `Permissions.get` / `Permissions.request` of `"location-foreground"`. Each is also a plain Effect (`getCurrentPosition(options)`, `getLastKnownPosition(options)`, `hasServicesEnabled`, `reverseGeocode(coordinate)`).
+
+```ts
+ClickedLocate: ($) =>
+  $.run(Location.GetCurrentPosition.make({ accuracy: "high", timeoutMs: 10_000 }).pipe(Command.match({
+    onSuccess: ({ coords }) => Message.Located({ latitude: coords.latitude, longitude: coords.longitude }),
+    onFailure: (error) => Message.LocateFailed({ reason: error._tag === "LocationPermissionDenied" ? "Allow location first" : error.reason })
+  }))),
+
+subscriptions: ({ model }) => [
+  model.isTracking && Location.onPosition({
+    accuracy: "high",
+    timeIntervalMs: 1000,
+    distanceInterval: 10,
+    onPosition: ({ coords }) => Message.Moved({ latitude: coords.latitude, longitude: coords.longitude }),
+    onError: (error) => Message.TrackingFailed({ reason: error.reason })
+  })
+]
+```
+
+`Accuracy` is Expo's six levels as strings, `lowest` to `best-for-navigation`, mapped as Expo maps them (`kCLLocationAccuracy…` on iOS, a request quality on Android). A fix is Expo's `LocationObject`, `{ coords, timestamp, mocked }`, with fields the fix doesn't have (altitude, speed, course) left out rather than `null` or `-1`. Failures are typed: `LocationPermissionDenied` (not granted, or revoked while watching), `LocationServicesDisabled` (off for the device, or turned off while watching), `LocationTimeout`, `LocationUnavailable` (no fix, or no compass or geocoder) and `LocationFailed` (bad arguments, the geocoder unreachable). `GetLastKnownPosition` succeeds with `null` when the system has no fix that fits `maxAgeMs` and `requiredAccuracy`. `onPosition` sends `onError` once and ends; a new accuracy or interval is a new Subscription key, so watching restarts with it. `onHeading` needs no permission, but `trueHeading` is left out until the device has a location.
+
+Core Location has no time interval, so iOS drops fixes that come sooner than `timeIntervalMs` itself, as Android does; it has no timeout either, so the module races `requestLocation` against one. Without `timeoutMs`, Android gives up after about 30 seconds with `LocationUnavailable` and iOS waits for Core Location's own error. Android's heading comes from the accelerometer and magnetometer, as Expo computes it, with the declination from the last known fix; iOS's from `CLHeading`. Android's `Geocoder` has no time zone, so `timezone` is iOS only. The usage string is `NSLocationWhenInUseUsageDescription` in `ios/NitroUI/Info.plist`, and `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` are in the manifest. Background location, geofencing, forward geocoding, `enableNetworkProviderAsync`, `getProviderStatusAsync` and Expo's `mayShowUserSettingsDialog` aren't ported. `src/demos/Location.ts` covers the permission, services, each Command at a chosen accuracy, watching, heading, geocoding and three typed failures. Set the simulator's location with `xcrun simctl location booted set 37.3349,-122.009` and the emulator's with `adb emu geo fix -122.009 37.3349` (longitude first).
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.

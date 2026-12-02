@@ -22,7 +22,8 @@
     "app-imagepicker": "workspace:*",
     "app-medialibrary": "workspace:*",
     "app-audio": "workspace:*",
-    "app-video": "workspace:*"
+    "app-video": "workspace:*",
+    "app-location": "workspace:*"
   },
   "workspaces": [
     "Modules/*"
