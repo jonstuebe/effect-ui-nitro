@@ -1,5 +1,5 @@
 {
-  "originHash" : "991af5fe1f26d69438e104d5b6cdee1d5a286d1f9630bc2849d1d097c5fb4168",
+  "originHash" : "21a29d7b1a51bbb4f9c6754de3218528d692662bd70df5e8ba6d63fc9f3c5909",
   "pins" : [
     {
       "identity" : "simdutf-swift",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "61f496fcdd7f53f713474affae2a13503f318833",
         "version" : "1.1.0"
+      }
+    },
+    {
+      "identity" : "swiftdraw",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swhitty/SwiftDraw.git",
+      "state" : {
+        "revision" : "184372f0b9ca3f2b416e51e869ca93cfaed5c8a9",
+        "version" : "0.30.0"
       }
     }
   ],

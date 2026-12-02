@@ -70,6 +70,14 @@ export interface ElementExtension {
    * home indicator, so the owner should stop insetting its content.
    */
   readonly navigatorAttached?: (node: NitroNode, attached: boolean) => void
+  /**
+   * This tag's nodes own no native view: they're data an ancestor draws,
+   * such as SVG shapes. The host keeps them in the node tree and resolves
+   * their colors, and hands their props to `setProp` alone.
+   */
+  readonly virtual?: boolean
+  /** A viewless child of this element was inserted, removed, or had its text changed. */
+  readonly contentChanged?: (node: NitroNode) => void
 }
 
 const extensions = new Map<string, ElementExtension>()
@@ -192,6 +200,12 @@ const nativeRefAt = (parent: NitroNode, index: number): NitroNode | undefined =>
   return undefined
 }
 
+// A text or virtual child of `parent` came, went or changed.
+const viewlessChanged = (parent: NitroNode) => {
+  refreshLabel(parent)
+  extensions.get(parent.tag)?.contentChanged?.(parent)
+}
+
 const managesChildren = (node: NitroNode): boolean => extensions.get(node.tag)?.managesChildren === true
 
 const detach = (node: NitroNode) => {
@@ -199,7 +213,7 @@ const detach = (node: NitroNode) => {
   if (parent === undefined) return
   parent.children.splice(parent.children.indexOf(node), 1)
   node.parent = undefined
-  if (node.view === undefined) return refreshLabel(parent)
+  if (node.view === undefined) return viewlessChanged(parent)
   const extension = extensions.get(parent.tag)
   if (extension?.releaseChild !== undefined) return extension.releaseChild(parent, node)
   const parentView = extension?.childContainer?.(parent) ?? parent.view!
@@ -267,7 +281,8 @@ export const make = (
 
   // Sets one prop natively from its resolved value.
   const apply = (node: NitroNode, name: string, value: unknown, prev: unknown) => {
-    const view = node.view!
+    const view = node.view
+    if (view === undefined) return void extensions.get(node.tag)?.setProp?.(node, name, value, context)
     if (node.tag === "image" && ImageHost.setProp(node, name, value, prev)) return void dirty.add(view)
     const handled = extensions.get(node.tag)?.setProp?.(node, name, value, context) === true
     if (handled) {
@@ -346,12 +361,12 @@ export const make = (
     setText(node, text) {
       node.text = text
       refreshLabel(ancestorLabel(node.parent))
+      if (node.parent !== undefined && !isLabel(node.parent)) viewlessChanged(node.parent)
     },
     // Native views have no attributes.
     setAttr() {},
     setProp(node, name, value) {
-      const view = node.view
-      if (view === undefined) return
+      if (node.view === undefined && extensions.get(node.tag)?.virtual !== true) return
       node.props[name] = value
       resolveAndApply(node, name)
     },
@@ -361,8 +376,8 @@ export const make = (
       parent.children.splice(index, 0, node)
       node.parent = parent
       // Text lives in the parent Label. Other text, such as the empty node a
-      // blank view leaves, has nowhere to show.
-      if (node.view === undefined) return refreshLabel(parent)
+      // blank view leaves, has nowhere to show. Virtual nodes are their parent's data.
+      if (node.view === undefined) return viewlessChanged(parent)
       const extension = extensions.get(parent.tag)
       if (extension?.adoptChild !== undefined) return extension.adoptChild(parent, node)
       const parentView = extension?.childContainer?.(parent) ?? parent.view!

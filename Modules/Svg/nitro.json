@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "svg"
+  ],
+  "apple": {
+    "moduleName": "Svg"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "svg"
+    ],
+    "cxxLibName": "Svg"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

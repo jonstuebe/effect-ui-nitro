@@ -25,6 +25,7 @@
     "app-sms": "workspace:*",
     "app-splashscreen": "workspace:*",
     "app-statusbar": "workspace:*",
+    "app-svg": "workspace:*",
     "app-textinputtraits": "workspace:*",
     "app-trackingtransparency": "workspace:*",
     "app-video": "workspace:*",
