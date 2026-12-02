@@ -21,6 +21,23 @@ bun install
 bun run nitro-ui ios --device <simulator UDID> --release
 ```
 
+## Dark mode
+
+nitro-ui colors are fixed RGBA values, so `src/effect-ui-nitro/Color.ts` adds colors that follow light and dark mode, the way CSS `light-dark()` does on the web:
+
+```ts
+h.view.style({ background: Color.system.secondaryBackground })
+h.text.typography({ color: Color.dynamic("#1d1d1f", "#f5f5f7") })
+```
+
+Every prop that takes a color (style, typography, image tint, list refresh tint, screen and tab options) takes a fixed color, `Color.dynamic(light, dark)`, or one of `Color.system.*` (UIKit's semantic colors). The host resolves them for the current scheme before nitro-ui's setters run and repaints them when the scheme changes. The root background and text with no color follow the scheme too. The scheme comes from the window's `NitroEnvironment.Environment`, so a test can fix it.
+
+For anything that isn't a color (a different image or layout in dark mode), subscribe with `NitroEnvironment.onColorScheme` and keep the scheme in the model; `src/demos/Environment.ts` does that.
+
 ## Not done yet
 
-Only `view` and `text` exist so far. There's no `TextInput`, navigation or glass yet, and no safe-area, keyboard or color-scheme Subscriptions. Debug or dev-server reload hasn't been tried, and neither has Android. Effect UI DevTools and Play tests aren't wired up.
+The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
+
+Android builds and runs (`bun run nitro-ui android --device <adb serial>` with `bun run start`), with these gaps: the text-input native module is an empty stub there (no secure entry, keyboard type, return key or focus/blur/submit events), SF Symbol icons don't show, and accessibility taps only register once per button.
+
+There's no split-view navigator or glass, and Effect UI DevTools and Play tests aren't wired up.
