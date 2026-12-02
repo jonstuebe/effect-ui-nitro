@@ -6,9 +6,8 @@ import { View } from "@effect/ui"
 import type { StackNavigationOptions } from "nitro-ui-navigation"
 import type { NitroNode } from "../NitroHost"
 import * as NitroUi from "../NitroUi"
-
-export const stackTag = "nitro-stack"
-export const screenTag = "nitro-screen"
+// Registers the two tags' host handling.
+import { screenTag, stackTag } from "./StackHost"
 
 /** Payload of a stack's `pop` event. */
 export interface PopPayload {

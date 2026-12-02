@@ -51,10 +51,14 @@ const Row = <Msg>(h: NitroUi.H<Msg>, label: string, onPress: Msg) =>
 
 export const StackNavigation = NitroUi.component({
   name: "StackNavigation",
-  model: Schema.Struct({ stack: Stack.schema(Route) }),
+  model: Schema.Struct({
+    stack: Stack.schema(Route),
+    // Each native back's count, to check that nothing pops twice.
+    nativePops: Schema.Array(Schema.Number)
+  }),
   message: Message
 }).make({
-  init: () => ({ stack: Stack.make(Route.List()) }),
+  init: () => ({ stack: Stack.make(Route.List()), nativePops: [] }),
   update: {
     TappedItem: ($, { id, name }) =>
       $.evolve({ stack: (stack) => Stack.push(stack, Route.Detail({ id, name, depth: 1 })) }),
@@ -73,13 +77,16 @@ export const StackNavigation = NitroUi.component({
         }
       }),
     TappedPopToRoot: ($) => $.evolve({ stack: Stack.popToRoot }),
-    WentBack: ($, { count }) => $.evolve({ stack: (stack) => Stack.pop(stack, count) })
+    WentBack: ($, { count }) =>
+      $.evolve({ stack: (stack) => Stack.pop(stack, count), nativePops: (pops) => [...pops, count] })
   },
   view: (h, model) => {
     const status = h.text
       .layout({ marginTop: 24, marginHorizontal: 20 })
       .typography({ fontSize: 13, color: "#8e8e93" })
-      .children(`Model stack: ${describe(model.stack)}`)
+      .children(
+        `Model stack: ${describe(model.stack)}\nNative back events: ${model.nativePops.join(", ") || "none"}`
+      )
     return Stack.view(h, model.stack, {
       onPop: (count) => Message.WentBack({ count }),
       screen: (screen, route) =>
