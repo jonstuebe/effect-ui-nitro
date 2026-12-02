@@ -118,6 +118,16 @@ subscriptions: () => [Permissions.onChange("camera", (response) => Message.Chang
 A denial isn't a failure, it's `granted: false`; `PermissionFailed` means the request couldn't be made (another is open, the app doesn't declare the permission, or `location-background` before `location-foreground`). When `canAskAgain` is false, `Request` resolves without a prompt: send the person to Settings with `OpenSettings`. `onChange` reports the state when it starts and again when it has changed on returning to the foreground.
 
 iOS prompts once per permission, so any denial makes `canAskAgain` false; Android allows a second prompt, and the module records "don't ask again" (a denial after a rationale, or a second denial) in SharedPreferences, since Android doesn't report it. `limited` is iOS's limited photo library or Android 14's selected photos, approximate location on both, and iOS's provisional notifications. On Android, `media-library` is `READ_MEDIA_IMAGES` + `READ_MEDIA_VIDEO` from 13 (plus `READ_MEDIA_VISUAL_USER_SELECTED` from 14) and `READ_EXTERNAL_STORAGE` before; `media-library-write-only` and, before Android 13, `notifications` have no runtime permission, so they report the state without a prompt. iOS shows the upgrade to background location once; Android 11 and later send the person to Settings for it. The usage strings are in `ios/NitroUI/Info.plist` and the permissions in `android/app/src/main/AndroidManifest.xml`. Audio-only media, iOS's full-accuracy and provisional-notification requests, and Expo's per-module permission hooks aren't ported. `src/demos/Permissions.ts` shows every kind's live state, checks and requests, a typed failure, and Settings.
+## Haptics
+
+Haptic feedback after `expo-haptics`, in the app-local `Modules/Haptics`: `UIImpactFeedbackGenerator`, `UINotificationFeedbackGenerator` and `UISelectionFeedbackGenerator` on iOS, and on Android `Vibrator` waveforms with Expo's timings and amplitudes (the app's manifest declares the `VIBRATE` permission). `src/effect-ui-nitro/Haptics.ts` wraps it as three `Command.Service`s that can't fail, `Impact`, `Notification` and `Selection`, which `NitroApp` provides, and exports `impact`, `notification` and `selection` as plain Effects for use elsewhere:
+
+```ts
+ClickedLike: ($) =>
+  $.evolve({ liked: true }).run(Haptics.Impact.make({ style: "light" }).pipe(Command.asNoop))
+```
+
+`Impact` takes a `style` (`light`, `medium`, `heavy`, `soft` or `rigid`, default `medium`), and `Notification` a `type` (`success`, `warning` or `error`, default `success`). A device without haptics does nothing: the iOS simulator, most Android emulators, an iPhone in Low Power Mode or with System Haptics off. A native error is logged, not failed, since a missed tap is never worth stopping a component. On Android `soft` feels like `light` and `rigid` like `medium`, as in Expo, and a phone without amplitude control plays every style at its one strength. `src/demos/Haptics.ts` sends each kind and says which it sent, so it can be checked on a simulator by reading the screen.
 
 ## Not done yet
 

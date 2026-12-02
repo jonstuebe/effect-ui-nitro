@@ -15,7 +15,8 @@
     "app-clipboard": "workspace:*",
     "app-filesystem": "workspace:*",
     "app-securestore": "workspace:*",
-    "app-permissions": "workspace:*"
+    "app-permissions": "workspace:*",
+    "app-haptics": "workspace:*"
   },
   "workspaces": [
     "Modules/*"
