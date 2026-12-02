@@ -24,6 +24,7 @@ import * as MediaLibrary from "./MediaLibrary"
 import * as Audio from "./Audio"
 import * as Video from "./Video"
 import * as Location from "./Location"
+import * as Notifications from "./Notifications"
 
 /**
  * In debug builds, nitro-ui's dev client hides its "Loading JS bundle" overlay
@@ -45,7 +46,7 @@ const signalFirstRender = (): void => {
  * The services every component may require: the host, and the native
  * services this module provides with it, such as the share sheet.
  */
-export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Permissions.Services | Haptics.Services | Sensors.Services | Camera.Services | ImagePicker.Services | MediaLibrary.Commands | Audio.Services | Video.Services | Location.Services
+export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Permissions.Services | Haptics.Services | Sensors.Services | Camera.Services | ImagePicker.Services | MediaLibrary.Commands | Audio.Services | Video.Services | Location.Services | Notifications.Commands
 
 /**
  * Mounts `component` in each window native opens. The component may only
@@ -92,6 +93,7 @@ export const register = <Name extends string, Props, Model, Msg, Events>(
         Effect.provide(Audio.layer),
         Effect.provide(Video.layer),
         Effect.provide(Location.layer),
+        Effect.provide(Notifications.layer),
         Effect.provideContext(services),
         Effect.tapCause(Effect.logError)
       )

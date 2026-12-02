@@ -23,6 +23,7 @@ import { MediaLibraryDemo } from "./demos/MediaLibrary"
 import { AudioDemo } from "./demos/Audio"
 import { VideoDemo } from "./demos/Video"
 import { LocationDemo } from "./demos/Location"
+import { NotificationsDemo } from "./demos/Notifications"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 import { SignIn } from "./demos/TextInput"
@@ -30,7 +31,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -68,7 +69,8 @@ const demos: { readonly [K in DemoId]: Demo } = {
   mediaLibrary: { title: "Media Library", detail: "Save, list and album photos and videos", presentation: "card" },
   audio: { title: "Audio", detail: "Play a URL or a file, record, audio mode", presentation: "card" },
   video: { title: "Video", detail: "Play, pause, mute, loop, fit and seek a stream", presentation: "card" },
-  location: { title: "Location", detail: "Position, watching, heading and geocoding", presentation: "card" }
+  location: { title: "Location", detail: "Position, watching, heading and geocoding", presentation: "card" },
+  notifications: { title: "Notifications", detail: "Schedule, cancel and tap local notifications", presentation: "card" }
 }
 
 const order = DemoId.literals
@@ -154,6 +156,8 @@ export const Demos = NitroUi.component({
           return VideoDemo(h, {})
         case "location":
           return LocationDemo(h, {})
+        case "notifications":
+          return NotificationsDemo(h, {})
       }
     }
     return Stack.view(h, model.stack, {

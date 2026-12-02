@@ -23,7 +23,8 @@
     "app-medialibrary": "workspace:*",
     "app-audio": "workspace:*",
     "app-video": "workspace:*",
-    "app-location": "workspace:*"
+    "app-location": "workspace:*",
+    "app-notifications": "workspace:*"
   },
   "workspaces": [
     "Modules/*"
