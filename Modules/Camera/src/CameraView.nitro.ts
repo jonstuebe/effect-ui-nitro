@@ -30,6 +30,6 @@ export declare class CameraView extends View {
   onReady: (() => void) | undefined
   /** Called when the camera can't start, or stops on an error. */
   onError: ((error: CameraMountError) => void) | undefined
-  /** Takes a picture with the current flash and zoom. Rejects when the camera isn't running. */
+  /** Takes a picture with the current flash and zoom. Rejects when the camera isn't running or showing frames, or the capture doesn't finish in time. */
   takePicture(options: TakePictureOptions): Promise<CapturedPicture>
 }

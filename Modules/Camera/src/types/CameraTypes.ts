@@ -9,8 +9,10 @@ export type CameraFlashMode = 'off' | 'on' | 'auto'
  * - `unavailable`: the device has no camera facing that way (the iOS simulator has none at all).
  * - `permission`: the app isn't allowed to use the camera.
  * - `configuration`: the system refused the camera, or it failed while running.
+ * - `timeout`: the camera opened but sent no frames in time (Android). It
+ *   stays open, so `onReady` still follows if frames arrive late.
  */
-export type CameraMountErrorCode = 'unavailable' | 'permission' | 'configuration'
+export type CameraMountErrorCode = 'unavailable' | 'permission' | 'configuration' | 'timeout'
 
 export interface CameraMountError {
   code: CameraMountErrorCode

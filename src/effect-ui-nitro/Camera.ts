@@ -29,8 +29,10 @@ export type FlashMode = typeof FlashMode.Type
  * - `permission`: the app isn't allowed to use the camera yet.
  * - `configuration`: the system refused the camera (another app has it, a
  *   device policy) or it failed while running.
+ * - `timeout`: the camera opened but sent no frames within 10 seconds
+ *   (Android). It stays open, so `ready` still follows if frames come late.
  */
-export const MountErrorCode = Schema.Literals(["unavailable", "permission", "configuration"])
+export const MountErrorCode = Schema.Literals(["unavailable", "permission", "configuration", "timeout"])
 export type MountErrorCode = typeof MountErrorCode.Type
 
 export interface ReadyPayload {}
@@ -57,7 +59,11 @@ export const Picture = Schema.Struct({
 })
 export type Picture = typeof Picture.Type
 
-/** No picture: no camera with that id is on screen, the camera isn't running, or the capture failed. */
+/**
+ * No picture: no camera with that id is on screen, the camera isn't running
+ * or showing frames yet, or the capture failed or didn't finish within 15
+ * seconds (Android).
+ */
 export class TakePictureFailed extends Schema.TaggedError<TakePictureFailed>()("TakePictureFailed", {
   reason: Schema.String
 }) {}
