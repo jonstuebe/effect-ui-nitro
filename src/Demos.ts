@@ -13,6 +13,7 @@ import { ScrollList } from "./demos/ScrollList"
 import { ShareDemo } from "./demos/Share"
 import { ClipboardDemo } from "./demos/Clipboard"
 import { PermissionsDemo } from "./demos/Permissions"
+import { CameraDemo } from "./demos/Camera"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 import { SignIn } from "./demos/TextInput"
@@ -20,7 +21,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "permissions"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "permissions", "camera"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -48,7 +49,8 @@ const demos: { readonly [K in DemoId]: Demo } = {
   stack: { title: "Stack Navigation", detail: "Push, pop and native back", presentation: "sheet" },
   tabs: { title: "Tabs", detail: "Native tab bar with kept state", presentation: "fullSheet" },
   clipboard: { title: "Clipboard", detail: "Copy, check and paste, with change events", presentation: "card" },
-  permissions: { title: "Permissions", detail: "Check, request and Settings, for every kind", presentation: "card" }
+  permissions: { title: "Permissions", detail: "Check, request and Settings, for every kind", presentation: "card" },
+  camera: { title: "Camera", detail: "Live preview, flip, flash, zoom and a picture", presentation: "card" }
 }
 
 const order = DemoId.literals
@@ -114,6 +116,8 @@ export const Demos = NitroUi.component({
           return ClipboardDemo(h, {})
         case "permissions":
           return PermissionsDemo(h, {})
+        case "camera":
+          return CameraDemo(h, {})
       }
     }
     return Stack.view(h, model.stack, {
