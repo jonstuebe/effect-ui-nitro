@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the MailComposer module's FileProvider can attach: the app's files and cache directories, where FileSystem's document and cache directories are. -->
+<paths>
+  <files-path name="mail_composer_files" path="." />
+  <cache-path name="mail_composer_cache" path="." />
+</paths>

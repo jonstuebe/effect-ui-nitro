@@ -399,6 +399,20 @@ view: (h, model) =>
 
 The appearance is app-wide: the app has one window. On iOS, `UIViewControllerBasedStatusBarAppearance` is YES in `ios/NitroUI/Info.plist`; the iOS 27 SDK turns the old app-level `UIApplication.setStatusBarStyle` into a no-op. UIKit asks the window's root controller, or a full-screen modal, for the style; those are nitro-ui's, so the module hooks the status bar getters of `UIViewController` and the UIKit containers to answer the app's appearance while one is set, and UIKit's own otherwise. A page sheet doesn't take over the status bar: at half height the app's appearance shows, and at full height UIKit shows light content over the dimmed screen behind. On Android, NitroActivity is edge-to-edge (`enableEdgeToEdge()`), so the bar is always transparent and the style is only the icons' color; hiding it removes its inset, which the safe area follows, and a swipe from the top shows it for a moment. A sheet is a dialog with its own window, which gets the same appearance; a Material sheet dragged under the status bar may pick the icon color for its own background. Android always uses its own show/hide animation. A dark mode change or rotation recreates the Activity, and the appearance is applied again to the new one. `src/demos/StatusBar.ts` switches the style, hides and shows with each animation, mounts a second element over the screen's, and runs both Commands; going back to the demo list restores its default.
 
+## Mail composer
+
+nitro-ui has no mail API, so `Modules/MailComposer` is an app-local Nitro module modelled on `expo-mail-composer`: `MFMailComposeViewController` on iOS, presented over the frontmost screen (a sheet included), and a mail app on Android, opened with `ACTION_SENDTO` and a `mailto:` URI, or with `ACTION_SEND`/`ACTION_SEND_MULTIPLE` and a `mailto:` selector when there are attachments. `src/effect-ui-nitro/MailComposer.ts` wraps it as the `ComposeMail` and `IsMailAvailable` Commands (and `compose`/`isAvailable` plain Effects). `NitroApp` provides `MailComposer.layer`:
+
+```ts
+ClickedSend: ($) =>
+  $.run(ComposeMail.make({ recipients: ["someone@example.com"], subject: "Hi", body: "<b>Hello</b>", isHtml: true, attachments: [uri] }).pipe(Command.match({
+    onSuccess: ({ status }) => Message.Composed({ status }),
+    onFailure: (error) => Message.Failed({ error: error._tag })
+  })))
+```
+
+`status` is `sent`, `saved` or `cancelled` from iOS's composer. Android mail apps don't report anything, so there it's `undetermined` once the app comes back, as in Expo. On iOS the composer needs a Mail account, which the simulator never has: `isAvailable` is false, and `compose` opens a `mailto:` link instead (attachments can't go that way, and an HTML body goes as its text), resolving `undetermined`, or fails with `MailUnavailable` when no app takes `mailto:` (the simulator has no Mail app). On Android, `isAvailable` is whether an app handles `mailto:`, which the `<queries>` entry in the manifest lets it see. Attachments are `file://` URIs; on Android they go through `MailComposerFileProvider`, whose paths cover the app's files and cache directories, so a file elsewhere fails with `InvalidAttachment`, like a missing one. One composer opens at a time; a second fails with `AlreadyComposing`. Expo's `getClients` (listing mail apps) is left out. `src/demos/Mail.ts` composes plain, HTML and attached mail, and shows each typed failure.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
