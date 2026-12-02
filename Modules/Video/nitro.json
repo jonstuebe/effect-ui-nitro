@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "video"
+  ],
+  "apple": {
+    "moduleName": "Video"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "video"
+    ],
+    "cxxLibName": "Video"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

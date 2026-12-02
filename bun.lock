@@ -19,6 +19,7 @@
         "app-sensors": "workspace:*",
         "app-sharesheet": "workspace:*",
         "app-textinputtraits": "workspace:*",
+        "app-video": "workspace:*",
         "effect": "^4.1.4",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-ui-cli": "0.3.0",
@@ -133,6 +134,14 @@
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/Video": {
+      "name": "app-video",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
       },
     },
   },
@@ -323,6 +332,8 @@
     "app-sharesheet": ["app-sharesheet@workspace:Modules/ShareSheet"],
 
     "app-textinputtraits": ["app-textinputtraits@workspace:Modules/TextInputTraits"],
+
+    "app-video": ["app-video@workspace:Modules/Video"],
 
     "balanced-match": ["balanced-match@4.0.4", "", {}, "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA=="],
 

@@ -229,6 +229,29 @@ Recording: `StartRecording` (`quality` `high` or `low`, optional metering) needs
 
 On iOS the mode picks the `AVAudioSession` category as Expo does (`playback`, `ambient` when silent mode mutes, `playAndRecord` while recording is allowed, which plays through the speaker). Android has no silent switch for media, so `playsInSilentMode` does nothing there; `doNotMix` takes audio focus (other apps pause) and `duckOthers` holds may-duck focus while a player plays. iOS's `metering` is `AVAudioRecorder`'s average power; Android's is the peak amplitude since the last status, in dBFS. Background playback, lock-screen controls, playlists, audio streams (sample buffers), recording inputs, `shouldRouteThroughEarpiece`, pitch-uncorrected rates and Expo's custom recording options aren't ported, and interruptions (a call) aren't reported. `src/demos/Audio.ts` plays an HTTPS sample, records a clip and plays it back, changes the mode, and shows the permission-denied and typed failures.
 
+## Video
+
+nitro-ui has no video, so `Modules/Video` is an app-local native view modelled on Expo's `VideoView` and `VideoPlayer`, with the player owned by the view: `AVPlayer` shown by an `AVPlayerViewController`'s view on iOS, Media3 ExoPlayer (with HLS) in its `PlayerView` on Android, declared in the module's `android/build.gradle`. `src/effect-ui-nitro/Video.ts` exposes it as the `Video.view(h)` element. The model says what should happen through its props (`source`, `playing`, `muted`, `loop`, `nativeControls`, `contentFit`, `timeUpdateInterval`) and the events report back: `statusChange` (`idle`, `loading`, `readyToPlay`, or `error` with a message), `playingChange`, `timeUpdate` (`currentTime`, `duration`, `bufferedPosition`) and `playToEnd`. Seeking is the `Seek` Command, which fails with `SeekFailed`; `NitroApp` provides `Video.layer`.
+
+```ts
+view: (h, model) =>
+  Video.view(h)
+    .layout({ aspectRatio: 16 / 9 })
+    .source("https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8")
+    .playing(model.playing)
+    .muted(model.muted)
+    .on("playingChange", ({ isPlaying }) => Message.PlayingChanged({ isPlaying }))
+    .on("timeUpdate", ({ currentTime, duration }) => Message.TimeUpdated({ currentTime, duration })),
+
+ClickedSkip: ($) =>
+  $.run(Video.Seek.make({ to: $.model.currentTime + 10 }).pipe(Command.match({
+    onSuccess: ({ currentTime }) => Message.Seeked({ currentTime }),
+    onFailure: ({ reason }) => Message.SeekFailed({ reason })
+  })))
+```
+
+Seeking is a Command rather than a `currentTime` prop because it's something that happens once, not state: the time moves by itself while playing, and setting a prop to the value it already has wouldn't seek again. `Seek` takes the video with `.id(...)` (default `"default"`) and fails when none is on screen, before the source has loaded, or when another seek replaces it. The native controls, the end of the video, an error, audio focus loss on Android and leaving the screen can all stop playback, so keep the model's `playing` in step with `playingChange`; playing again after the end starts over. The player exists while the view is in a window: it's released when the view unmounts or its screen is covered, and opens the source again at the same time when it comes back (the status goes `idle`, then `loading`). `timeUpdate` fires at the interval (default 1 second) while playing, once the source has loaded (so the duration is known while paused), after each seek, and where playback stops; with no `timeUpdate` handler native doesn't tick. iOS seeks exactly and resolves when the frame is reached; ExoPlayer seeks to the nearest frame and resolves at once. Playing unmuted sets the iOS audio session to `.playback`, so sound plays with the ringer off; Android takes audio focus unless muted. On Android the video draws on a `SurfaceView`, so `cornerRadius` doesn't clip it. Picture-in-picture, fullscreen, DRM, subtitles and audio tracks, volume and playback rate, thumbnails, preloading, lock-screen controls and Expo's shared `VideoPlayer` object aren't ported; iOS's controls still show their fullscreen button. `src/demos/Video.ts` shows an MP4, an HLS stream, a broken URL's error, every prop, seeking and a typed failure.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
