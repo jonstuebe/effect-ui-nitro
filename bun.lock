@@ -10,6 +10,7 @@
         "app-filesystem": "workspace:*",
         "app-navigationlargetitle": "workspace:*",
         "app-securestore": "workspace:*",
+        "app-sensors": "workspace:*",
         "app-sharesheet": "workspace:*",
         "app-textinputtraits": "workspace:*",
         "effect": "^4.1.4",
@@ -52,6 +53,14 @@
     },
     "Modules/SecureStore": {
       "name": "app-securestore",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+      },
+    },
+    "Modules/Sensors": {
+      "name": "app-sensors",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -240,6 +249,8 @@
     "app-navigationlargetitle": ["app-navigationlargetitle@workspace:Modules/NavigationLargeTitle"],
 
     "app-securestore": ["app-securestore@workspace:Modules/SecureStore"],
+
+    "app-sensors": ["app-sensors@workspace:Modules/Sensors"],
 
     "app-sharesheet": ["app-sharesheet@workspace:Modules/ShareSheet"],
 

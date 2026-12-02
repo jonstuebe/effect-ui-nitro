@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "sensors"
+  ],
+  "apple": {
+    "moduleName": "Sensors"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "sensors"
+    ],
+    "cxxLibName": "Sensors"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

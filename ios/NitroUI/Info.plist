@@ -36,5 +36,7 @@
 	<dict/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock values kept in secure storage.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Read air pressure from the barometer.</string>
 </dict>
 </plist>
