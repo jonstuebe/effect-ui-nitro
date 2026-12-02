@@ -3,11 +3,16 @@ internal import Security
 
 /// A failure whose message starts with a bracketed code, which the
 /// JavaScript side reads to tell failures apart (see SecureStore.nitro.ts).
-struct SecureStoreError: Error, LocalizedError {
+///
+/// Nitro builds the JS error's message with `String(describing:)` (see
+/// `Error.toCpp()` in NitroModules), so `description` must carry the
+/// bracketed form, not only `errorDescription`.
+struct SecureStoreError: Error, LocalizedError, CustomStringConvertible {
   let code: String
   let message: String
 
-  var errorDescription: String? { "[\(code)] \(message)" }
+  var description: String { "[\(code)] \(message)" }
+  var errorDescription: String? { description }
 
   static func invalidKey() -> SecureStoreError {
     SecureStoreError(code: "InvalidKey", message: "Keys must not be empty and may only contain letters, digits, \".\", \"-\" and \"_\".")

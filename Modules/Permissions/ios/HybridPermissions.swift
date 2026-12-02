@@ -69,7 +69,13 @@ final class HybridPermissions: HybridPermissionsSpec {
       promise = .async {
         let center = UNUserNotificationCenter.current()
         // Throws only for a misconfigured app; a refusal is `false`.
-        _ = try await center.requestAuthorization(options: [.alert, .badge, .sound])
+        // Nitro reads an error's message with `String(describing:)`, which for
+        // an NSError is its debug dump; RuntimeError carries the readable one.
+        do {
+          _ = try await center.requestAuthorization(options: [.alert, .badge, .sound])
+        } catch {
+          throw RuntimeError(error.localizedDescription)
+        }
         return Self.notificationResponse(await center.notificationSettings())
       }
     case .locationForeground:
