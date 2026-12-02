@@ -64,6 +64,24 @@ subscriptions: () => [Clipboard.onChange((contentTypes) => Message.ChangedClipbo
 
 The `Has*` checks and `onChange` read only what kinds of content the clipboard holds (`"plain-text"`, `"url"`, `"image"`), so they don't show iOS's "pasted from" banner or Android 12's paste toast; the `Get*` reads do. iOS reports another app's change when this app becomes active again; Android 10 and later report changes only while the app has focus, and return no clip while it doesn't. Android has no URL type of its own: `SetUrl` writes a clip with both text and a URI, and `HasUrl` is true for a URI clip or, on Android 12 and later, text the system classified as a URL. Image sizes are in points on iOS and pixels on Android. Copying images, HTML and Expo's paste button aren't ported. `src/demos/Clipboard.ts` shows each action, a typed failure and the change count.
 
+## Permissions
+
+nitro-ui has no permissions API, so `Modules/Permissions` is an app-local Nitro module modelled on Expo's `getPermissionsAsync` / `requestPermissionsAsync` and react-native-permissions: each framework's own authorization API on iOS (AVFoundation, Photos, Core Location, UserNotifications), and runtime permissions through the Activity's result registry on Android. `src/effect-ui-nitro/Permissions.ts` wraps it as the `Get`, `Request` and `OpenSettings` Commands, failing with `PermissionFailed`, and the `Permissions.onChange` Subscription. Each takes a `PermissionKind` (`"camera"`, `"microphone"`, `"media-library"`, `"media-library-write-only"`, `"location-foreground"`, `"location-background"`, `"notifications"`) and returns the shared `PermissionResponse` (`src/effect-ui-nitro/Permission.ts`). `NitroApp` provides `Permissions.layer`. A capability that needs a permission builds on the plain Effects (`Permissions.get(kind)`, `Permissions.request(kind)`, `Permissions.openSettings`) rather than writing its own:
+
+```ts
+ClickedRequest: ($) =>
+  $.run(Permissions.Request.make({ kind: "camera" }).pipe(Command.match({
+    onSuccess: ({ granted, canAskAgain }) => Message.GotCamera({ granted, canAskAgain }),
+    onFailure: ({ reason }) => Message.Failed({ reason })
+  }))),
+
+subscriptions: () => [Permissions.onChange("camera", (response) => Message.ChangedCamera({ response }))]
+```
+
+A denial isn't a failure, it's `granted: false`; `PermissionFailed` means the request couldn't be made (another is open, the app doesn't declare the permission, or `location-background` before `location-foreground`). When `canAskAgain` is false, `Request` resolves without a prompt: send the person to Settings with `OpenSettings`. `onChange` reports the state when it starts and again when it has changed on returning to the foreground.
+
+iOS prompts once per permission, so any denial makes `canAskAgain` false; Android allows a second prompt, and the module records "don't ask again" (a denial after a rationale, or a second denial) in SharedPreferences, since Android doesn't report it. `limited` is iOS's limited photo library or Android 14's selected photos, approximate location on both, and iOS's provisional notifications. On Android, `media-library` is `READ_MEDIA_IMAGES` + `READ_MEDIA_VIDEO` from 13 (plus `READ_MEDIA_VISUAL_USER_SELECTED` from 14) and `READ_EXTERNAL_STORAGE` before; `media-library-write-only` and, before Android 13, `notifications` have no runtime permission, so they report the state without a prompt. iOS shows the upgrade to background location once; Android 11 and later send the person to Settings for it. The usage strings are in `ios/NitroUI/Info.plist` and the permissions in `android/app/src/main/AndroidManifest.xml`. Audio-only media, iOS's full-accuracy and provisional-notification requests, and Expo's per-module permission hooks aren't ported. `src/demos/Permissions.ts` shows every kind's live state, checks and requests, a typed failure, and Settings.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
