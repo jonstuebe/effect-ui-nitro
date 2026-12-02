@@ -19,6 +19,7 @@
         "app-navigationlargetitle": "workspace:*",
         "app-notifications": "workspace:*",
         "app-permissions": "workspace:*",
+        "app-screenorientation": "workspace:*",
         "app-securestore": "workspace:*",
         "app-sensors": "workspace:*",
         "app-sharesheet": "workspace:*",
@@ -135,6 +136,14 @@
     },
     "Modules/Permissions": {
       "name": "app-permissions",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+      },
+    },
+    "Modules/ScreenOrientation": {
+      "name": "app-screenorientation",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -368,6 +377,8 @@
     "app-notifications": ["app-notifications@workspace:Modules/Notifications"],
 
     "app-permissions": ["app-permissions@workspace:Modules/Permissions"],
+
+    "app-screenorientation": ["app-screenorientation@workspace:Modules/ScreenOrientation"],
 
     "app-securestore": ["app-securestore@workspace:Modules/SecureStore"],
 
