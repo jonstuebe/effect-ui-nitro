@@ -82,6 +82,28 @@ A denial isn't a failure, it's `granted: false`; `PermissionFailed` means the re
 
 iOS prompts once per permission, so any denial makes `canAskAgain` false; Android allows a second prompt, and the module records "don't ask again" (a denial after a rationale, or a second denial) in SharedPreferences, since Android doesn't report it. `limited` is iOS's limited photo library or Android 14's selected photos, approximate location on both, and iOS's provisional notifications. On Android, `media-library` is `READ_MEDIA_IMAGES` + `READ_MEDIA_VIDEO` from 13 (plus `READ_MEDIA_VISUAL_USER_SELECTED` from 14) and `READ_EXTERNAL_STORAGE` before; `media-library-write-only` and, before Android 13, `notifications` have no runtime permission, so they report the state without a prompt. iOS shows the upgrade to background location once; Android 11 and later send the person to Settings for it. The usage strings are in `ios/NitroUI/Info.plist` and the permissions in `android/app/src/main/AndroidManifest.xml`. Audio-only media, iOS's full-accuracy and provisional-notification requests, and Expo's per-module permission hooks aren't ported. `src/demos/Permissions.ts` shows every kind's live state, checks and requests, a typed failure, and Settings.
 
+## Camera
+
+nitro-ui has no camera, so `Modules/Camera` is an app-local native view (a Nitro view extending nitro-ui's `View`) modelled on Expo's `CameraView`: an `AVCaptureSession` with an `AVCaptureVideoPreviewLayer` and `AVCapturePhotoOutput` on iOS, CameraX (`PreviewView` and `ImageCapture`, declared in the module's `android/build.gradle`) on Android. `src/effect-ui-nitro/Camera.ts` exposes it as the `Camera.view(h)` element, with `facing`, `flash` and `zoom` props and `ready` and `mountError` events, and the `TakePicture` Command, which fails with `TakePictureFailed`. `NitroApp` provides `Camera.layer`. The camera never asks for permission: request `camera` with `Permissions.Request` first.
+
+```ts
+view: (h, model) =>
+  Camera.view(h)
+    .layout({ height: 360 })
+    .facing(model.facing)
+    .flash(model.flash)
+    .on("ready", Message.CameraReady())
+    .on("mountError", ({ code, message }) => Message.CameraFailed({ code, message })),
+
+ClickedTakePicture: ($) =>
+  $.run(Camera.TakePicture.make({ quality: 0.8 }).pipe(Command.match({
+    onSuccess: ({ uri, width, height }) => Message.TookPicture({ uri, width, height }),
+    onFailure: ({ reason }) => Message.PictureFailed({ reason })
+  })))
+```
+
+The camera runs while the view is on screen and stops when its screen is covered or closed. `ready` fires each time the preview starts showing frames: on mount, after switching `facing`, and on coming back. `mountError`'s `code` is `unavailable` (no camera facing that way; the iOS simulator has none), `permission` (not granted when the view started; a view that started without permission stays stopped, so remount it, for example with a `key`, once it's granted), or `configuration` (the system refused the camera or it failed while running). `TakePicture` takes the camera with `.id(...)` (default `"default"`) and a JPEG `quality` from 0 to 1, and writes the picture to the cache directory, returning its `file://` URI and upright size in pixels. `zoom` runs from 0 to 1: `setLinearZoom` on Android, the wide camera's zoom factor up to 10x on iOS. The iOS file keeps the sensor's pixels with an EXIF orientation (viewers turn it upright); Android rotates the pixels. Neither mirrors front-camera pictures. Barcode scanning, video recording, the torch, `animateShutter`, `pictureSize`, base64 and EXIF output, and Expo's `PictureRef` aren't ported. `src/demos/Camera.ts` shows permission, the preview with flip, flash and zoom, a picture, the simulator's `unavailable` error, and a typed failure.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
