@@ -3,6 +3,7 @@
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@main",
     "app-audio": "workspace:*",
     "app-biometrics": "workspace:*",
+    "app-bluetooth": "workspace:*",
     "app-calendar": "workspace:*",
     "app-camera": "workspace:*",
     "app-clipboard": "workspace:*",
@@ -16,6 +17,7 @@
     "app-navigationlargetitle": "workspace:*",
     "app-notifications": "workspace:*",
     "app-permissions": "workspace:*",
+    "app-reminders": "workspace:*",
     "app-screenorientation": "workspace:*",
     "app-securestore": "workspace:*",
     "app-sensors": "workspace:*",
@@ -34,8 +36,7 @@
     "nitro-ui-glass": "0.3.0",
     "nitro-ui-navigation": "0.3.0",
     "nitro-ui-renderer": "0.3.0",
-    "react": "19.3.0",
-    "app-bluetooth": "workspace:*"
+    "react": "19.3.0"
   },
   "workspaces": [
     "Modules/*"

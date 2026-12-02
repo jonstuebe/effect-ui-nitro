@@ -479,6 +479,30 @@ The adapter state is ble-plx's six: `unknown`, `unsupported`, `unauthorized`, `p
 
 Device ids differ: a `UUID` the iOS device made up for that peripheral, a MAC address on Android. iOS negotiates the MTU itself, so `RequestMtu` only reports it there; Android asks for it. iOS reports `unknown` for the state until the permission's been asked for, rather than prompting. The iOS simulator has no Bluetooth: it reports `unsupported` and every operation fails with `BluetoothUnsupported`. Classic Bluetooth, the peripheral role, bonding, background scanning and state restoration aren't ported. The usage string is `NSBluetoothAlwaysUsageDescription` in `ios/NitroUI/Info.plist`; the manifest has the Android permissions, with `BLUETOOTH_SCAN` marked `neverForLocation`. `src/demos/Bluetooth.ts` shows the state, the permission, scanning with filters, connecting, services, reading Device Name, Battery Level and Manufacturer Name, Battery Level notifications, RSSI, MTU, and three typed failures.
 
+## Reminders
+
+nitro-ui has no reminders API, so `Modules/Reminders` is an app-local Nitro module modelled on the reminder half of `expo-calendar`: EventKit on iOS (`EKReminder`, with reminder lists as `EKCalendar`s for `.reminder`, `fetchReminders(matching:)` with the incomplete, completed and all-reminders predicates, due and start dates as date components, priority, completion and `EKAlarm`s). It keeps its own `EKEventStore` and shares no native code with `Modules/Calendar`: the two only share the framework, and a separate store keeps each module self-contained. `src/effect-ui-nitro/Reminders.ts` wraps it as Commands, `IsRemindersAvailable`, `GetRemindersPermissions` / `RequestRemindersPermissions`, `GetReminderLists`, `GetDefaultReminderList`, `CreateReminderList`, `DeleteReminderList`, `GetReminders`, `GetReminder`, `CreateReminder`, `UpdateReminder` and `DeleteReminder`, which `NitroApp` provides with `Reminders.layer`, and as plain Effects (`getReminders({ status, listIds, startDate, endDate })`, `createReminder(reminder)`...). "Something changed" is the `onChange` Subscription (`EKEventStoreChanged`, which also fires for calendar changes: EventKit keeps both in one store).
+
+```ts
+ClickedAdd: ($) =>
+  $.run(Reminders.CreateReminder.make({
+    title: "Buy milk", dueDate, priority: "high",
+    alarms: [{ relativeOffset: -15 }]
+  }).pipe(Command.match({
+    onSuccess: (reminder) => Message.Added({ id: reminder.id }),
+    onFailure: (error) => Message.Failed({ error: error._tag }) // RemindersPermissionDenied, InvalidReminder, RemindersUnsupported...
+  }))),
+ClickedDone: ($, { id }) => $.run(Reminders.UpdateReminder.make({ id, completed: true }).pipe(/* ... */)),
+
+subscriptions: ({ model }) => [model.granted && Reminders.onChange(() => Message.RemindersChanged())]
+```
+
+Permissions return the shared `PermissionResponse`. iOS 17 and later ask with `requestFullAccessToReminders` (reminders have no write-only access); before 17, `requestAccess(to: .reminder)`. The usage strings are `NSRemindersFullAccessUsageDescription` and the legacy `NSRemindersUsageDescription` in `ios/NitroUI/Info.plist`. `GetReminders` takes a `status`, `incomplete` (the default), `completed` or `all`: the dates bound the due date of incomplete reminders and the completion date of completed ones, as EventKit's predicates do, and `all` ignores them. Incomplete reminders come by due date, undated last; completed ones newest first. Priority is `none`, `high`, `medium` or `low` (EventKit's 1–4, 5 and 6–9; writing stores 1, 5 or 9, as the Reminders app does). `allDay` stores the dates as days. On update, `null` empties `notes`, `url`, `startDate` or `dueDate`, and `completed: true` sets `completionDate`. Failures are typed: `RemindersPermissionDenied`, `ReminderListNotFound`, `ReminderNotFound`, `ReminderListReadOnly`, `InvalidReminder` (no title, a start after the due date, a URL or color that doesn't parse), `RemindersUnsupported` and `RemindersFailed`.
+
+Android has no system reminders store and no public API for one (Google Tasks and Keep keep theirs private), and Expo's reminders are iOS-only too. The module doesn't fake them with calendar events or a third-party app: on Android `isAvailable` is false, every other call fails with `RemindersUnsupported`, and `onChange` sends nothing. The manifest needs nothing.
+
+Left out compared with Expo: recurrence rules, location and time zone on reminders, location alarms, setting `completionDate` directly (completing sets it), `creationDate`/`lastModifiedDate` are read-only, and `getSourcesAsync`. `src/demos/Reminders.ts` checks availability and access, asks for access, lists reminder lists, creates and deletes a demo list, creates, lists (incomplete and completed today), completes, moves and deletes a reminder, counts changes, and shows three typed failures; on Android each button shows `RemindersUnsupported`.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
