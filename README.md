@@ -184,6 +184,22 @@ ClickedPick: ($) =>
 Each asset is copied into the app's cache directory and has a `file://` `uri`, `width` and `height` (upright, with EXIF or video rotation applied), `type` (`image` or `video`), `fileName`, `fileSize`, `mimeType` and, for a video, `duration` in milliseconds. Cancelling succeeds with `canceled: true` and no assets. `LaunchCamera` asks for the camera permission through `Permissions` first and fails with `CameraPermissionDenied` (carrying the `PermissionResponse`) when it's refused; bad options, a picker already open or no camera fail with `ImagePickerFailed`. `h.image` shows a picked image from its `uri`: file URIs go through nitro-ui's `ImageFactory.loadFromFileAsync`, decoded at full size.
 
 `quality` below 1 re-encodes images as JPEG; at 1 (the default) the original file is copied, so an iPhone photo stays HEIC. Videos are always copied unchanged. Left out from Expo: editing and cropping, live photos, base64 and EXIF output, recording video with the camera, and the legacy Android picker option. The iOS simulator has no camera, so `Take a photo` fails there with "This device has no camera."; the Android emulator's virtual camera works. On Android the photo picker caps multiple selection at the system's limit, and on iOS `fileName` is the picker's suggested name plus the file's extension. `src/demos/ImagePicker.ts` covers each picker, cancel, the denied camera and a typed failure, showing results as text.
+## Media library
+
+The photo library after `expo-media-library`, in the app-local `Modules/MediaLibrary`: the Photos framework on iOS (`PHAssetChangeRequest`, `PHFetchResult`, `PHImageManager`), MediaStore on Android. `src/effect-ui-nitro/MediaLibrary.ts` wraps it as Commands, `SaveToLibrary`, `CreateAsset`, `GetAssets`, `GetAssetInfo`, `GetAlbums`, `CreateAlbum`, `AddAssetsToAlbum`, plus `GetPermissions` / `RequestPermissions` (the Permissions module's `media-library` kinds), which `NitroApp` provides, and exports each as a plain Effect too. They fail with `MediaLibraryPermissionDenied`, `MediaLibraryNotFound` or `MediaLibraryFailed`. An asset's `uri` is `ph://...` on iOS and `content://...` on Android, which an image view can't load, so `MediaLibrary.thumbnail(asset, size)` returns an `ImageLoader` for `h.image`, and `GetAssetInfo` gives a `file://` `localUri`:
+
+```ts
+ClickedList: ($) =>
+  $.run(MediaLibrary.GetAssets.make({ first: 20, mediaType: "photo" }).pipe(Command.match({
+    onSuccess: (page) => Message.GotPage({ page }), // { assets, endCursor, hasNextPage, totalCount }
+    onFailure: (error) => Message.Failed({ tag: error._tag, message: error.message })
+  }))),
+
+view: (h, { page }) => page.assets.map((asset) =>
+  h.image.key(asset.id).source(MediaLibrary.thumbnail(asset, { width: 200, height: 200 })).layout({ width: 64, height: 64 }))
+```
+
+Assets come newest first, paged by an offset cursor (pass `endCursor` as `after`); iOS sorts by creation date, Android by date added. Nothing prompts by itself: request access first, or a call fails with `MediaLibraryPermissionDenied`. `SaveToLibrary` needs only write access (iOS's add-only access; nothing on Android 10 and later), so it doesn't return the asset; `CreateAsset` does, and needs full or limited access on iOS. With iOS's limited access or Android 14's selected photos, listing returns only the chosen items plus what the app saved. Albums differ most: on iOS they're the person's own albums and adding an asset adds a reference; on Android an album is a folder of media (a MediaStore bucket), so `CreateAlbum` needs a first asset and fails without one, and adding an asset copies its file into the folder (moving another app's file would need a consent dialog). Deleting assets, moving between albums, smart albums, location/EXIF, change listeners, sort options and audio aren't ported. `src/demos/MediaLibrary.ts` saves a bundled sample photo or video (an empty simulator works), lists with thumbnails, pages, makes an album, and shows typed failures.
 
 ## Not done yet
 

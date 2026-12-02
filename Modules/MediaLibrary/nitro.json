@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "medialibrary"
+  ],
+  "apple": {
+    "moduleName": "MediaLibrary"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "medialibrary"
+    ],
+    "cxxLibName": "MediaLibrary"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

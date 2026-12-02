@@ -19,7 +19,8 @@
     "app-haptics": "workspace:*",
     "app-sensors": "workspace:*",
     "app-camera": "workspace:*",
-    "app-imagepicker": "workspace:*"
+    "app-imagepicker": "workspace:*",
+    "app-medialibrary": "workspace:*"
   },
   "workspaces": [
     "Modules/*"
