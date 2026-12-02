@@ -11,6 +11,7 @@ import { EnvironmentDemo } from "./demos/Environment"
 import { ImageDemo } from "./demos/Image"
 import { ScrollList } from "./demos/ScrollList"
 import { ShareDemo } from "./demos/Share"
+import { ClipboardDemo } from "./demos/Clipboard"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 import { SignIn } from "./demos/TextInput"
@@ -18,7 +19,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -44,7 +45,8 @@ const demos: { readonly [K in DemoId]: Demo } = {
   environment: { title: "Environment", detail: "Safe area, color scheme, window size", presentation: "card" },
   share: { title: "Share", detail: "The native share sheet, as a Command", presentation: "card" },
   stack: { title: "Stack Navigation", detail: "Push, pop and native back", presentation: "sheet" },
-  tabs: { title: "Tabs", detail: "Native tab bar with kept state", presentation: "fullSheet" }
+  tabs: { title: "Tabs", detail: "Native tab bar with kept state", presentation: "fullSheet" },
+  clipboard: { title: "Clipboard", detail: "Copy, check and paste, with change events", presentation: "card" }
 }
 
 const order = DemoId.literals
@@ -106,6 +108,8 @@ export const Demos = NitroUi.component({
           return StackNavigation(h, {})
         case "tabs":
           return TabsDemo(h, {})
+        case "clipboard":
+          return ClipboardDemo(h, {})
       }
     }
     return Stack.view(h, model.stack, {

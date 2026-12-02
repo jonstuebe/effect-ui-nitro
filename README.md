@@ -48,6 +48,22 @@ ClickedShare: ($) =>
 
 `completed` is false when the person closes the sheet without picking anything. On iOS it's also false when they cancel inside the target (the Mail composer); Android only reports which app they picked. `target` is the `UIActivity.ActivityType` on iOS, and the picked app's package name on Android. `src/demos/Share.ts` shows success, cancel and failure.
 
+## Clipboard
+
+nitro-ui has no clipboard API, so `Modules/Clipboard` is an app-local Nitro module modelled on `expo-clipboard`: `UIPasteboard.general` on iOS, `ClipboardManager` on Android. `src/effect-ui-nitro/Clipboard.ts` wraps each action as a `Command.Service` (`SetString`, `GetString`, `HasString`, `SetUrl`, `GetUrl`, `HasUrl`, `GetImage`, `HasImage`), failing with `ClipboardFailed`, and changes as the `Clipboard.onChange` Subscription. `NitroApp` provides `Clipboard.layer`. The same actions are plain Effects (`Clipboard.getString`, `Clipboard.setString(text)`...) for use inside other Effects:
+
+```ts
+ClickedCopy: ($) =>
+  $.run(Clipboard.SetString.make({ text: "Hello" }).pipe(Command.match({
+    onSuccess: () => Message.Copied(),
+    onFailure: ({ reason }) => Message.FailedCopy({ reason })
+  }))),
+
+subscriptions: () => [Clipboard.onChange((contentTypes) => Message.ChangedClipboard({ contentTypes }))]
+```
+
+The `Has*` checks and `onChange` read only what kinds of content the clipboard holds (`"plain-text"`, `"url"`, `"image"`), so they don't show iOS's "pasted from" banner or Android 12's paste toast; the `Get*` reads do. iOS reports another app's change when this app becomes active again; Android 10 and later report changes only while the app has focus, and return no clip while it doesn't. Android has no URL type of its own: `SetUrl` writes a clip with both text and a URI, and `HasUrl` is true for a URI clip or, on Android 12 and later, text the system classified as a URL. Image sizes are in points on iOS and pixels on Android. Copying images, HTML and Expo's paste button aren't ported. `src/demos/Clipboard.ts` shows each action, a typed failure and the change count.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
