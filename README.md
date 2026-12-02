@@ -101,6 +101,23 @@ Keys may hold letters, digits, `.`, `-` and `_`, and values at most 2048 bytes (
 
 Options follow Expo: `keychainService` groups entries, `keychainAccessible` sets the iOS `kSecAttrAccessible` (Android ignores it), and `requireAuthentication` (`"biometry"` or `"deviceCredentials"`) protects an entry with Face ID, Touch ID or the passcode on iOS and BiometricPrompt on Android, with `authenticationPrompt` as the prompt's message. iOS prompts only to read or overwrite a protected entry; Android prompts for every read and write. `deviceCredentials` needs Android 11. Changing the enrolled biometrics invalidates a `biometry` entry: it then reads as `null`. `src/demos/SecureStore.ts` shows each path.
 
+## Sensors
+
+`Modules/Sensors` is an app-local Nitro module modelled on `expo-sensors`: CoreMotion on iOS (`CMMotionManager` for the accelerometer, gyroscope, magnetometer and device motion, `CMAltimeter` for the barometer), `SensorManager` on Android. `src/effect-ui-nitro/Sensors.ts` exposes each sensor as a Subscription, `onAccelerometer`, `onGyroscope`, `onMagnetometer`, `onBarometer` and `onDeviceMotion`, which runs the sensor while a component asks for it and stops it when the component stops asking. `IsAvailable`, `GetPermissions` and `RequestPermissions` are `Command.Service`s that `NitroApp` provides; `isAvailable(sensor)`, `getPermissions` and `requestPermissions` are the same as plain Effects.
+
+```ts
+subscriptions: ({ model }) => [
+  model.isTilting && Sensors.onAccelerometer({
+    intervalMs: 100,
+    onReading: ({ x, y, z }) => Message.Tilted({ x, y, z }),
+    onError: (error) => Message.FailedSensor({ reason: error._tag === "SensorUnavailable" ? "no accelerometer" : error.reason })
+  })
+]
+```
+
+When the device has no such sensor the Subscription sends `onError` with `SensorUnavailable` once and ends, so the iOS simulator, which has no motion sensors, says so rather than waiting. A sensor that can't start, an iOS barometer without the Motion & Fitness permission, or an interval that isn't a number fails with `SensorFailed`. Readings arrive at most once per `intervalMs` (100 by default, at least 10); a new interval is a new Subscription key, so the sensor restarts at it.
+
+Units follow Expo: the accelerometer in g, the gyroscope in rad/s, the magnetometer in µT (calibrated), the barometer in hPa with the altitude change in metres since the Subscription started, and device motion's accelerations in m/s², `rotation` (attitude) in radians and `rotationRate` in degrees per second. Timestamps are seconds since boot. Unlike Expo, both platforms agree on signs and axes: Android's accelerometer, gravity and user acceleration are negated to match CoreMotion (lying face up, z ≈ -1 g), and `rotationRate` is `alpha` about z, `beta` about x and `gamma` about y on both. Only the iOS barometer needs a permission, Motion & Fitness, with `NSMotionUsageDescription` in Info.plist; Android needs none. The iOS barometer reports about once a second whatever the interval. Android pauses sensors while the app is in the background; iOS stops delivering them anyway. The pedometer, light sensor, uncalibrated magnetometer and Expo's `orientation` field aren't ported. `src/demos/Sensors.ts` starts and stops each sensor, shows its rate, the permission and a typed failure.
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
