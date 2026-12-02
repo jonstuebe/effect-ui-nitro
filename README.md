@@ -101,6 +101,17 @@ Keys may hold letters, digits, `.`, `-` and `_`, and values at most 2048 bytes (
 
 Options follow Expo: `keychainService` groups entries, `keychainAccessible` sets the iOS `kSecAttrAccessible` (Android ignores it), and `requireAuthentication` (`"biometry"` or `"deviceCredentials"`) protects an entry with Face ID, Touch ID or the passcode on iOS and BiometricPrompt on Android, with `authenticationPrompt` as the prompt's message. iOS prompts only to read or overwrite a protected entry; Android prompts for every read and write. `deviceCredentials` needs Android 11. Changing the enrolled biometrics invalidates a `biometry` entry: it then reads as `null`. `src/demos/SecureStore.ts` shows each path.
 
+## Haptics
+
+Haptic feedback after `expo-haptics`, in the app-local `Modules/Haptics`: `UIImpactFeedbackGenerator`, `UINotificationFeedbackGenerator` and `UISelectionFeedbackGenerator` on iOS, and on Android `Vibrator` waveforms with Expo's timings and amplitudes (the app's manifest declares the `VIBRATE` permission). `src/effect-ui-nitro/Haptics.ts` wraps it as three `Command.Service`s that can't fail, `Impact`, `Notification` and `Selection`, which `NitroApp` provides, and exports `impact`, `notification` and `selection` as plain Effects for use elsewhere:
+
+```ts
+ClickedLike: ($) =>
+  $.evolve({ liked: true }).run(Haptics.Impact.make({ style: "light" }).pipe(Command.asNoop))
+```
+
+`Impact` takes a `style` (`light`, `medium`, `heavy`, `soft` or `rigid`, default `medium`), and `Notification` a `type` (`success`, `warning` or `error`, default `success`). A device without haptics does nothing: the iOS simulator, most Android emulators, an iPhone in Low Power Mode or with System Haptics off. A native error is logged, not failed, since a missed tap is never worth stopping a component. On Android `soft` feels like `light` and `rigid` like `medium`, as in Expo, and a phone without amplitude control plays every style at its one strength. `src/demos/Haptics.ts` sends each kind and says which it sent, so it can be checked on a simulator by reading the screen.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
