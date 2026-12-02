@@ -11,6 +11,7 @@ import "./elements/ListHost"
 import "./elements/ScrollViewHost"
 import "./elements/TextInputHost"
 import * as NitroUi from "./NitroUi"
+import * as Share from "./Share"
 
 /**
  * In debug builds, nitro-ui's dev client hides its "Loading JS bundle" overlay
@@ -29,12 +30,18 @@ const signalFirstRender = (): void => {
 }
 
 /**
+ * The services every component may require: the host, and the native
+ * services this module provides with it, such as the share sheet.
+ */
+export type Services = NitroUi.Host | Share.Share
+
+/**
  * Mounts `component` in each window native opens. The component may only
- * require `NitroUi.Host`: a component that needs another service is a type
+ * require `Services`: a component that needs another service is a type
  * error here until that service is provided.
  */
 export const register = <Name extends string, Props, Model, Msg, Events>(
-  component: Component.Members<Name, Props, Model, Msg, Events, NitroUi.Host, NitroUi.Elements, any>,
+  component: Component.Members<Name, Props, Model, Msg, Events, Services, NitroUi.Elements, any>,
   props: Component.PropsInput<Props, never, never>
 ): void => {
   Application.registerRoot((scene) => {
@@ -60,6 +67,7 @@ export const register = <Name extends string, Props, Model, Msg, Events>(
         Effect.tap(() => Effect.sync(signalFirstRender)),
         Effect.andThen(Effect.never),
         Effect.scoped,
+        Effect.provide(Share.Share.layer),
         Effect.provideContext(services),
         Effect.tapCause(Effect.logError)
       )
