@@ -1,0 +1,40 @@
+internal import AVKit
+internal import UIKit
+
+/// The video view: an `AVPlayerViewController`'s view filling it, for its
+/// native controls, and word of when it enters or leaves a window, so the
+/// player only exists while it can be seen. Expo's `VideoView` hosts the
+/// controller's view the same way, without a parent view controller.
+final class VideoContainerView: UIView {
+  let controller = AVPlayerViewController()
+
+  var onWindowChange: ((Bool) -> Void)?
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    // Black behind letterboxing and before the first frame, as the platform players.
+    backgroundColor = .black
+    clipsToBounds = true
+    controller.allowsPictureInPicturePlayback = false
+    controller.entersFullScreenWhenPlaybackBegins = false
+    // Lock-screen controls belong to an app-level audio policy, not one view.
+    controller.updatesNowPlayingInfoCenter = false
+    controller.view.backgroundColor = .clear
+    addSubview(controller.view)
+  }
+
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) is not supported")
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    onWindowChange?(window != nil)
+  }
+
+  // The controller's view isn't a nitro-ui view, so it has no layout node: it fills this view.
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    controller.view.frame = bounds
+  }
+}
