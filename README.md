@@ -34,6 +34,20 @@ Every prop that takes a color (style, typography, image tint, list refresh tint,
 
 For anything that isn't a color (a different image or layout in dark mode), subscribe with `NitroEnvironment.onColorScheme` and keep the scheme in the model; `src/demos/Environment.ts` does that.
 
+## Share sheet
+
+nitro-ui has no share API, so `Modules/ShareSheet` is an app-local Nitro module: `UIActivityViewController` on iOS, the `ACTION_SEND` chooser on Android. `src/effect-ui-nitro/Share.ts` wraps it as a `Command.Service`. `NitroApp` provides its live layer, and a test can fake it with `Share.toLayer(...)`:
+
+```ts
+ClickedShare: ($) =>
+  $.run(Share.make({ url: "https://ui.effect.website" }).pipe(Command.match({
+    onSuccess: ({ completed, target }) => Message.CompletedShare({ completed, target }),
+    onFailure: ({ reason }) => Message.FailedShare({ reason })
+  })))
+```
+
+`completed` is false when the person closes the sheet without picking anything. On iOS it's also false when they cancel inside the target (the Mail composer); Android only reports which app they picked. `target` is the `UIActivity.ActivityType` on iOS, and the picked app's package name on Android. `src/demos/Share.ts` shows success, cancel and failure.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
