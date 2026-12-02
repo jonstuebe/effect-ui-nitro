@@ -116,7 +116,7 @@ class HybridMediaLibrary : HybridMediaLibrarySpec() {
         if (!cursor.moveToFirst()) null else readAsset(cursor) to cursor.getString(cursor.getColumnIndexOrThrow(DATA))
       } ?: throw notFound(assetId)
       // `_data` is deprecated but still filled in, and readable with the media permission.
-      NativeAssetInfo(asset, path?.takeIf { File(it).exists() }?.let { File(it).toURI().toString() })
+      NativeAssetInfo(asset, path?.takeIf { File(it).exists() }?.let { Uri.fromFile(File(it)).toString() })
     }
   }
 

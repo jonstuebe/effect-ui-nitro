@@ -73,7 +73,7 @@ final class HybridMediaLibrary: HybridMediaLibrarySpec {
     let asset = try Self.asset(assetId)
     return .async {
       let localUri = await (asset.mediaType == .video ? Self.videoFile(asset) : Self.imageFile(asset))
-      return NativeAssetInfo(asset: Self.nativeAsset(asset), localUri: localUri?.absoluteString)
+      return NativeAssetInfo(asset: Self.nativeAsset(asset), localUri: localUri.map(Self.plainFileUri))
     }
   }
 
@@ -259,6 +259,19 @@ final class HybridMediaLibrary: HybridMediaLibrarySpec {
       title: collection.localizedTitle ?? "",
       assetCount: Double(PHAsset.fetchAssets(in: collection, options: fetch).count)
     )
+  }
+
+  /// A `file:///` URI with no fragment or query. Photos hands some videos
+  /// over with a fragment on the URL (`IMG_0010.MP4#YnBsaXN0…`), which
+  /// isn't part of the file's path.
+  private static func plainFileUri(_ url: URL) -> String {
+    guard url.isFileURL else {
+      var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+      components?.fragment = nil
+      components?.query = nil
+      return components?.string ?? url.absoluteString
+    }
+    return URL(fileURLWithPath: url.path, isDirectory: false).absoluteString
   }
 
   /// The photo's full-size file, as Expo's `localUri`.
