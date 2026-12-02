@@ -129,6 +129,23 @@ ClickedLike: ($) =>
 
 `Impact` takes a `style` (`light`, `medium`, `heavy`, `soft` or `rigid`, default `medium`), and `Notification` a `type` (`success`, `warning` or `error`, default `success`). A device without haptics does nothing: the iOS simulator, most Android emulators, an iPhone in Low Power Mode or with System Haptics off. A native error is logged, not failed, since a missed tap is never worth stopping a component. On Android `soft` feels like `light` and `rigid` like `medium`, as in Expo, and a phone without amplitude control plays every style at its one strength. `src/demos/Haptics.ts` sends each kind and says which it sent, so it can be checked on a simulator by reading the screen.
 
+## Media library
+
+The photo library after `expo-media-library`, in the app-local `Modules/MediaLibrary`: the Photos framework on iOS (`PHAssetChangeRequest`, `PHFetchResult`, `PHImageManager`), MediaStore on Android. `src/effect-ui-nitro/MediaLibrary.ts` wraps it as Commands, `SaveToLibrary`, `CreateAsset`, `GetAssets`, `GetAssetInfo`, `GetAlbums`, `CreateAlbum`, `AddAssetsToAlbum`, plus `GetPermissions` / `RequestPermissions` (the Permissions module's `media-library` kinds), which `NitroApp` provides, and exports each as a plain Effect too. They fail with `MediaLibraryPermissionDenied`, `MediaLibraryNotFound` or `MediaLibraryFailed`. An asset's `uri` is `ph://...` on iOS and `content://...` on Android, which an image view can't load, so `MediaLibrary.thumbnail(asset, size)` returns an `ImageLoader` for `h.image`, and `GetAssetInfo` gives a `file://` `localUri`:
+
+```ts
+ClickedList: ($) =>
+  $.run(MediaLibrary.GetAssets.make({ first: 20, mediaType: "photo" }).pipe(Command.match({
+    onSuccess: (page) => Message.GotPage({ page }), // { assets, endCursor, hasNextPage, totalCount }
+    onFailure: (error) => Message.Failed({ tag: error._tag, message: error.message })
+  }))),
+
+view: (h, { page }) => page.assets.map((asset) =>
+  h.image.key(asset.id).source(MediaLibrary.thumbnail(asset, { width: 200, height: 200 })).layout({ width: 64, height: 64 }))
+```
+
+Assets come newest first, paged by an offset cursor (pass `endCursor` as `after`); iOS sorts by creation date, Android by date added. Nothing prompts by itself: request access first, or a call fails with `MediaLibraryPermissionDenied`. `SaveToLibrary` needs only write access (iOS's add-only access; nothing on Android 10 and later), so it doesn't return the asset; `CreateAsset` does, and needs full or limited access on iOS. With iOS's limited access or Android 14's selected photos, listing returns only the chosen items plus what the app saved. Albums differ most: on iOS they're the person's own albums and adding an asset adds a reference; on Android an album is a folder of media (a MediaStore bucket), so `CreateAlbum` needs a first asset and fails without one, and adding an asset copies its file into the folder (moving another app's file would need a consent dialog). Deleting assets, moving between albums, smart albums, location/EXIF, change listeners, sort options and audio aren't ported. `src/demos/MediaLibrary.ts` saves a bundled sample photo or video (an empty simulator works), lists with thumbnails, pages, makes an album, and shows typed failures.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
