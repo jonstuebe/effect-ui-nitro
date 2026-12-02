@@ -25,6 +25,7 @@
         "app-sharesheet": "workspace:*",
         "app-splashscreen": "workspace:*",
         "app-textinputtraits": "workspace:*",
+        "app-trackingtransparency": "workspace:*",
         "app-video": "workspace:*",
         "effect": "^4.1.4",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -187,6 +188,14 @@
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/TrackingTransparency": {
+      "name": "app-trackingtransparency",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
       },
     },
     "Modules/Video": {
@@ -397,6 +406,8 @@
     "app-splashscreen": ["app-splashscreen@workspace:Modules/SplashScreen"],
 
     "app-textinputtraits": ["app-textinputtraits@workspace:Modules/TextInputTraits"],
+
+    "app-trackingtransparency": ["app-trackingtransparency@workspace:Modules/TrackingTransparency"],
 
     "app-video": ["app-video@workspace:Modules/Video"],
 

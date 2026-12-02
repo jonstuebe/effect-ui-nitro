@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "trackingtransparency"
+  ],
+  "apple": {
+    "moduleName": "TrackingTransparency"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "trackingtransparency"
+    ],
+    "cxxLibName": "TrackingTransparency"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

@@ -1,0 +1,6 @@
+// AdvertisingIdClient: the Google advertising ID and the ad-personalization
+// opt-out, as Expo uses. Its manifest also merges in the AD_ID permission.
+// Applied to nitro-ui's runtime library.
+dependencies {
+  implementation "com.google.android.gms:play-services-ads-identifier:18.2.0"
+}
