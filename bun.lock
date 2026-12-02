@@ -12,6 +12,7 @@
         "app-filesystem": "workspace:*",
         "app-haptics": "workspace:*",
         "app-imagepicker": "workspace:*",
+        "app-keepawake": "workspace:*",
         "app-location": "workspace:*",
         "app-medialibrary": "workspace:*",
         "app-navigationlargetitle": "workspace:*",
@@ -77,6 +78,14 @@
     },
     "Modules/ImagePicker": {
       "name": "app-imagepicker",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+      },
+    },
+    "Modules/KeepAwake": {
+      "name": "app-keepawake",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -336,6 +345,8 @@
     "app-haptics": ["app-haptics@workspace:Modules/Haptics"],
 
     "app-imagepicker": ["app-imagepicker@workspace:Modules/ImagePicker"],
+
+    "app-keepawake": ["app-keepawake@workspace:Modules/KeepAwake"],
 
     "app-location": ["app-location@workspace:Modules/Location"],
 
