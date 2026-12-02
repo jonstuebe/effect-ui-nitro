@@ -8,6 +8,7 @@ import { UiSchema } from "@effect/ui"
 import { Schema } from "effect"
 import { Counter } from "./Counter"
 import { EnvironmentDemo } from "./demos/Environment"
+import { FileSystemDemo } from "./demos/FileSystem"
 import { ImageDemo } from "./demos/Image"
 import { ScrollList } from "./demos/ScrollList"
 import { ShareDemo } from "./demos/Share"
@@ -18,7 +19,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "fileSystem"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -44,7 +45,8 @@ const demos: { readonly [K in DemoId]: Demo } = {
   environment: { title: "Environment", detail: "Safe area, color scheme, window size", presentation: "card" },
   share: { title: "Share", detail: "The native share sheet, as a Command", presentation: "card" },
   stack: { title: "Stack Navigation", detail: "Push, pop and native back", presentation: "sheet" },
-  tabs: { title: "Tabs", detail: "Native tab bar with kept state", presentation: "fullSheet" }
+  tabs: { title: "Tabs", detail: "Native tab bar with kept state", presentation: "fullSheet" },
+  fileSystem: { title: "File System", detail: "Read, write, list and download files", presentation: "card" }
 }
 
 const order = DemoId.literals
@@ -106,6 +108,8 @@ export const Demos = NitroUi.component({
           return StackNavigation(h, {})
         case "tabs":
           return TabsDemo(h, {})
+        case "fileSystem":
+          return FileSystemDemo(h, {})
       }
     }
     return Stack.view(h, model.stack, {
