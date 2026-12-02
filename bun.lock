@@ -8,6 +8,7 @@
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@main",
         "app-clipboard": "workspace:*",
         "app-navigationlargetitle": "workspace:*",
+        "app-permissions": "workspace:*",
         "app-sharesheet": "workspace:*",
         "app-textinputtraits": "workspace:*",
         "effect": "^4.1.4",
@@ -34,6 +35,14 @@
     },
     "Modules/NavigationLargeTitle": {
       "name": "app-navigationlargetitle",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+      },
+    },
+    "Modules/Permissions": {
+      "name": "app-permissions",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -218,6 +227,8 @@
     "app-clipboard": ["app-clipboard@workspace:Modules/Clipboard"],
 
     "app-navigationlargetitle": ["app-navigationlargetitle@workspace:Modules/NavigationLargeTitle"],
+
+    "app-permissions": ["app-permissions@workspace:Modules/Permissions"],
 
     "app-sharesheet": ["app-sharesheet@workspace:Modules/ShareSheet"],
 
