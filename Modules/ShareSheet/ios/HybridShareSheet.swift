@@ -39,7 +39,9 @@ final class HybridShareSheet: HybridShareSheetSpec {
       guard let self, let promise = self.pending else { return }
       self.pending = nil
       if let error {
-        promise.reject(error: error)
+        // Nitro reads an error's message with `String(describing:)`, which for
+        // an NSError is its debug dump; RuntimeError carries the readable one.
+        promise.reject(error: RuntimeError(error.localizedDescription))
       } else {
         promise.resolve(result: ShareResult(completed: completed, target: completed ? activityType?.rawValue : nil))
       }
