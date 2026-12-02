@@ -201,6 +201,25 @@ view: (h, { page }) => page.assets.map((asset) =>
 
 Assets come newest first, paged by an offset cursor (pass `endCursor` as `after`); iOS sorts by creation date, Android by date added. Nothing prompts by itself: request access first, or a call fails with `MediaLibraryPermissionDenied`. `SaveToLibrary` needs only write access (iOS's add-only access; nothing on Android 10 and later), so it doesn't return the asset; `CreateAsset` does, and needs full or limited access on iOS. With iOS's limited access or Android 14's selected photos, listing returns only the chosen items plus what the app saved. Albums differ most: on iOS they're the person's own albums and adding an asset adds a reference; on Android an album is a folder of media (a MediaStore bucket), so `CreateAlbum` needs a first asset and fails without one, and adding an asset copies its file into the folder (moving another app's file would need a consent dialog). Deleting assets, moving between albums, smart albums, location/EXIF, change listeners, sort options and audio aren't ported. `src/demos/MediaLibrary.ts` saves a bundled sample photo or video (an empty simulator works), lists with thumbnails, pages, makes an album, and shows typed failures.
 
+## Notifications
+
+Local notifications after `expo-notifications`, in the app-local `Modules/Notifications`: `UNUserNotificationCenter` on iOS; on Android, `NotificationManager` posts and `AlarmManager` schedules, with each request kept in SharedPreferences so it can be listed and re-armed after a reboot, an app update or a force stop. `src/effect-ui-nitro/Notifications.ts` wraps it as Commands, `Schedule`, `Cancel`, `CancelAll`, `GetScheduled`, `DismissAll`, `SetForegroundPresentation`, `GetLastResponse`, `GetBadgeCount` / `SetBadgeCount`, `SetChannel` / `DeleteChannel` / `GetChannels`, which `NitroApp` provides, and as plain Effects. They fail with `NotificationFailed`. Delivered and tapped notifications are Subscriptions, `onReceived` and `onResponse`. The permission is the Permissions module's `notifications` kind (`Notifications.requestPermissions` is that):
+
+```ts
+ClickedRemind: ($) =>
+  $.run(Notifications.Schedule.make({
+    content: { title: "Stand up", body: "Time to stretch.", data: { screen: "timer" }, sound: true },
+    trigger: { type: "seconds", seconds: 60 } // or { type: "date", date }, { type: "daily", hour, minute }, none for now
+  }).pipe(Command.match({
+    onSuccess: (identifier) => Message.Scheduled({ identifier }),
+    onFailure: ({ reason }) => Message.Failed({ reason })
+  }))),
+
+subscriptions: () => [Notifications.onResponse((response) => Message.Tapped({ data: response.notification.content.data }))]
+```
+
+In the foreground both platforms keep a notification quiet until `SetForegroundPresentation` says to show it (iOS's `willPresent`; Android doesn't post it). `onReceived` hears it while the app is open on iOS, and whenever the process is alive on Android. A tap that launches the app comes before any subscriber, so read it with `GetLastResponse`. On iOS that needs the module's delegate installed before launch ends, the one line `NotificationsDelegate.install()` in `ios/NitroUI/AppDelegate.swift` (without it, everything but that launch tap still works). Android needs no Activity code: a tap opens the app's Activity with its own action, read from the launch intent and from `onNewIntent`; `AndroidManifest.xml` declares the alarm/boot receiver, `RECEIVE_BOOT_COMPLETED` and `SCHEDULE_EXACT_ALARM` (Android 14 doesn't grant that by default, and alarms may then come a little late). The badge count is iOS only and fails on Android, which has none; a notification's `badge` is the number launchers that show one use. Channels are Android only and do nothing on iOS, as in Expo; posts go to a `default` channel of high importance unless they name one, and a missing one fails. Android uses the app icon as the small icon. Remote push isn't here: it needs an APNs key or certificate and the Push Notifications entitlement on iOS, a Firebase project with `google-services.json` and `firebase-messaging` on Android, then token Commands and the remote-notification delegate methods. Categories and action buttons, attachments, time-sensitive interruption levels, weekly/yearly and repeating-interval triggers aren't ported. `src/demos/Notifications.ts` schedules each trigger, lists and cancels, toggles foreground display, shows taps, and fails on a past date (and, on Android, on the badge and a missing channel).
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
