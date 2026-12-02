@@ -16,7 +16,8 @@
     "app-filesystem": "workspace:*",
     "app-securestore": "workspace:*",
     "app-permissions": "workspace:*",
-    "app-haptics": "workspace:*"
+    "app-haptics": "workspace:*",
+    "app-imagepicker": "workspace:*"
   },
   "workspaces": [
     "Modules/*"

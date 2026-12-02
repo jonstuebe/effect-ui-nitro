@@ -9,6 +9,7 @@
         "app-clipboard": "workspace:*",
         "app-filesystem": "workspace:*",
         "app-haptics": "workspace:*",
+        "app-imagepicker": "workspace:*",
         "app-navigationlargetitle": "workspace:*",
         "app-permissions": "workspace:*",
         "app-securestore": "workspace:*",
@@ -46,6 +47,14 @@
     },
     "Modules/Haptics": {
       "name": "app-haptics",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+      },
+    },
+    "Modules/ImagePicker": {
+      "name": "app-imagepicker",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -256,6 +265,8 @@
     "app-filesystem": ["app-filesystem@workspace:Modules/FileSystem"],
 
     "app-haptics": ["app-haptics@workspace:Modules/Haptics"],
+
+    "app-imagepicker": ["app-imagepicker@workspace:Modules/ImagePicker"],
 
     "app-navigationlargetitle": ["app-navigationlargetitle@workspace:Modules/NavigationLargeTitle"],
 
