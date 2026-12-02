@@ -20,7 +20,8 @@
     "app-sensors": "workspace:*",
     "app-camera": "workspace:*",
     "app-imagepicker": "workspace:*",
-    "app-medialibrary": "workspace:*"
+    "app-medialibrary": "workspace:*",
+    "app-notifications": "workspace:*"
   },
   "workspaces": [
     "Modules/*"

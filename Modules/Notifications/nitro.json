@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "notifications"
+  ],
+  "apple": {
+    "moduleName": "Notifications"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "notifications"
+    ],
+    "cxxLibName": "Notifications"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

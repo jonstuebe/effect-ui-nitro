@@ -1,0 +1,20 @@
+package com.margelo.nitro.app.notifications
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+
+/**
+ * Declared in the app's AndroidManifest.xml. Receives this module's alarms,
+ * and the boot and app-update broadcasts that clear every alarm.
+ */
+class NotificationReceiver : BroadcastReceiver() {
+  override fun onReceive(context: Context, intent: Intent) {
+    when (intent.action) {
+      NotificationScheduler.ACTION_FIRE ->
+        intent.data?.schemeSpecificPart?.let { NotificationScheduler.fire(context, it) }
+      Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED ->
+        NotificationScheduler.rearmAll(context)
+    }
+  }
+}

@@ -13,6 +13,7 @@
         "app-imagepicker": "workspace:*",
         "app-medialibrary": "workspace:*",
         "app-navigationlargetitle": "workspace:*",
+        "app-notifications": "workspace:*",
         "app-permissions": "workspace:*",
         "app-securestore": "workspace:*",
         "app-sensors": "workspace:*",
@@ -82,6 +83,14 @@
     },
     "Modules/NavigationLargeTitle": {
       "name": "app-navigationlargetitle",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+      },
+    },
+    "Modules/Notifications": {
+      "name": "app-notifications",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -300,6 +309,8 @@
     "app-medialibrary": ["app-medialibrary@workspace:Modules/MediaLibrary"],
 
     "app-navigationlargetitle": ["app-navigationlargetitle@workspace:Modules/NavigationLargeTitle"],
+
+    "app-notifications": ["app-notifications@workspace:Modules/Notifications"],
 
     "app-permissions": ["app-permissions@workspace:Modules/Permissions"],
 
