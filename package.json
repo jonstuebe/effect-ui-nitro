@@ -34,7 +34,8 @@
     "nitro-ui-glass": "0.3.0",
     "nitro-ui-navigation": "0.3.0",
     "nitro-ui-renderer": "0.3.0",
-    "react": "19.3.0"
+    "react": "19.3.0",
+    "app-bluetooth": "workspace:*"
   },
   "workspaces": [
     "Modules/*"

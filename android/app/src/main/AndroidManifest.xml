@@ -24,6 +24,12 @@
   <!-- Calendar: read and write calendars and events (CalendarContract). -->
   <uses-permission android:name="android.permission.READ_CALENDAR" />
   <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+  <!-- Bluetooth: BLE scanning and connecting. Android 12+ asks for SCAN (never used for location) and CONNECT; before that BLUETOOTH and BLUETOOTH_ADMIN are granted at install, and scanning needs ACCESS_FINE_LOCATION, declared above. -->
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+  <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
   <!-- MailComposer: see whether an app handles mailto: (package visibility, Android 11+). -->
   <queries>
     <intent>
