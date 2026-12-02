@@ -338,6 +338,22 @@ subscriptions: ($) => [$.model.playing && KeepAwake.subscription("player")]
 
 For a tag a component turns on and off itself there are the `Activate` and `Deactivate` Commands (and `GetState`), failing with `KeepAwakeFailed`, provided by `NitroApp` as `KeepAwake.layer`; `KeepAwake.onChange` sends the active tags and the platform's flag, read back, on each change. The same actions are plain Effects (`KeepAwake.activate(tag)`, `deactivate`, `getState`). Deactivating a tag that isn't active fails, where Expo ignores it, so a mistyped tag shows up. Tags are per process and shared, so a `Deactivate` of a Subscription's tag releases it under the Subscription: give each place its own tag. A Command's tag outlives the component that activated it until something deactivates it. Android sets the flag again when the Activity is recreated, and fails to activate when there's no Activity; iOS disables the idle timer again each time the app becomes active, in case something else re-enabled it. A JS reload releases every tag. `src/demos/KeepAwake.ts` toggles two tags, holds a third with the Subscription, reads the state back, and fails on an inactive and an empty tag.
 
+## Screen orientation
+
+nitro-ui has no orientation API, so `Modules/ScreenOrientation` is an app-local Nitro module modelled on `expo-screen-orientation`, with Expo's `Orientation` and `OrientationLock` values as string literals (`"portraitUp"`, `"landscape"`, `"default"`, …). `src/effect-ui-nitro/ScreenOrientation.ts` has the `Lock`, `Unlock`, `GetState` and `SupportsLock` Commands, provided by `NitroApp` as `ScreenOrientation.layer`, and `onChange`, Expo's `addOrientationChangeListener`, which sends the orientation and the lock on start and on each change:
+
+```ts
+subscriptions: () => [ScreenOrientation.onChange((state) => Message.ChangedOrientation({ state }))]
+// in update
+$.run(ScreenOrientation.Lock.make({ lock: "landscape" }).pipe(Command.match({ onSuccess, onFailure })))
+```
+
+A lock fails with `InvalidLock` for `"other"` and `"unknown"` (they only read back), `UnsupportedLock` when the device or the app's settings can't honour it, and `ScreenOrientationFailed` otherwise. The same actions are plain Effects (`lock`, `unlock`, `getState`, `supportsLock`). The window size isn't duplicated here: `NitroEnvironment.onWindowSize` already follows a rotation.
+
+On iOS, nitro-ui owns the view controllers, so the lock is the mask the app's own delegates return: `SceneDelegate.supportedInterfaceOrientations(for:)` (iOS 27, where the app delegate's method is deprecated) and `AppDelegate.application(_:supportedInterfaceOrientationsFor:)` (earlier) both return `ScreenOrientationDelegate.supportedInterfaceOrientations`. A lock then calls `setNeedsUpdateOfSupportedInterfaceOrientations()` and `UIWindowScene.requestGeometryUpdate`, which turns the screen when the current orientation isn't allowed, and fails with a clear error when neither hook is there. A lock is narrowed to the Info.plist's `UISupportedInterfaceOrientations`: the iPhone list here has no upside down, so `portrait` means portrait up and `portraitDown` is unsupported. An iPad app that can multitask (no `UIRequiresFullScreen`) has its locks ignored by iPadOS, so there only `default` and `all` are supported. The orientation is `effectiveGeometry.interfaceOrientation`, watched with KVO and `UIDevice.orientationDidChangeNotification`.
+
+On Android a lock is `Activity.requestedOrientation` (Expo's mapping: `landscapeRight` is `SCREEN_ORIENTATION_LANDSCAPE`) and the orientation is the display's rotation, read on every change through a `DisplayListener`. The manifest doesn't declare `configChanges`, so a rotation recreates `MainActivity`; `NitroActivity` keeps the JS runtime in a retained ViewModel, so Effect UI state survives, and the module sets its lock again on the new Activity. Android 16 ignores orientation locks on screens 600dp and wider for apps targeting it, so there only `default` and `all` are supported. On both platforms the lock is per process, outlives the screen that set it, and is lifted by a JS reload. `src/demos/ScreenOrientation.ts` shows the live orientation, lock and window size, locks and unlocks, lists the supported locks, and fails on `portraitDown` (iPhone) and `"other"`.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
