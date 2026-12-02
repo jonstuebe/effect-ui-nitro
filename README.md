@@ -412,6 +412,19 @@ ClickedSend: ($) =>
 ```
 
 `status` is `sent`, `saved` or `cancelled` from iOS's composer. Android mail apps don't report anything, so there it's `undetermined` once the app comes back, as in Expo. On iOS the composer needs a Mail account, which the simulator never has: `isAvailable` is false, and `compose` opens a `mailto:` link instead (attachments can't go that way, and an HTML body goes as its text), resolving `undetermined`, or fails with `MailUnavailable` when no app takes `mailto:` (the simulator has no Mail app). On Android, `isAvailable` is whether an app handles `mailto:`, which the `<queries>` entry in the manifest lets it see. Attachments are `file://` URIs; on Android they go through `MailComposerFileProvider`, whose paths cover the app's files and cache directories, so a file elsewhere fails with `InvalidAttachment`, like a missing one. One composer opens at a time; a second fails with `AlreadyComposing`. Expo's `getClients` (listing mail apps) is left out. `src/demos/Mail.ts` composes plain, HTML and attached mail, and shows each typed failure.
+## SMS
+
+nitro-ui has no SMS API, so `Modules/SMS` is an app-local Nitro module modelled on `expo-sms`: `MFMessageComposeViewController` on iOS, the default messaging app on Android, opened with `ACTION_SENDTO` and an `smsto:` URI, or `ACTION_SEND` when there are attachments. `src/effect-ui-nitro/SMS.ts` wraps it as two Commands, `SendSMS` and `IsSMSAvailable`, and as plain Effects (`SMS.sendSMS(addresses, message, { attachments })`, `SMS.isAvailable`). `NitroApp` provides `SMS.layer`:
+
+```ts
+ClickedText: ($) =>
+  $.run(SMS.SendSMS.make({ addresses: ["5550100"], message: "Hello", attachments: [{ uri: fileUri }] }).pipe(Command.match({
+    onSuccess: ({ result }) => Message.Sent({ result }),
+    onFailure: (error) => Message.Failed({ tag: error._tag })
+  })))
+```
+
+`result` is `sent` or `cancelled` on iOS. Android's messaging app doesn't report back, so it's always `unknown` there, once the app comes back to the front. Failures are typed: `SMSUnavailable` (the device can't send texts: always on the iOS simulator, which has no Messages app), `SMSBadAttachment` (not a readable `file://` URI), `SMSAlreadyComposing` (one composer at a time) and `SMSFailed`. Attachments are `file://` URIs; the MIME type and file name default to the file's own. On Android they're shared through the image picker's FileProvider from `cache/SMS`, copied there first when they're elsewhere, and go to the default messaging app; several go as `ACTION_SEND_MULTIPLE`. Android availability means some app handles `smsto:`, which the manifest's `<queries>` entry lets it see. `src/demos/SMS.ts` shows one and three recipients, an image, cancelling and the failures.
 
 ## Not done yet
 

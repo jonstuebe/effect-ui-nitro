@@ -32,6 +32,7 @@ import * as SplashScreen from "./SplashScreen"
 import * as TrackingTransparency from "./TrackingTransparency"
 import * as StatusBar from "./StatusBar"
 import * as MailComposer from "./MailComposer"
+import * as SMS from "./SMS"
 
 /**
  * In debug builds, nitro-ui's dev client hides its "Loading JS bundle" overlay
@@ -80,6 +81,10 @@ const capabilities = Layer.mergeAll(
 )
 
 export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Permissions.Services | Haptics.Services | Sensors.Services | Camera.Services | ImagePicker.Services | MediaLibrary.Commands | Audio.Services | Video.Services | Location.Services | Notifications.Commands | Biometrics.Services | KeepAwake.Services | ScreenOrientation.Services | SplashScreen.Services | TrackingTransparency.Services | StatusBar.Services | MailComposer.Services
+  SMS.layer
+)
+
+export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Permissions.Services | Haptics.Services | Sensors.Services | Camera.Services | ImagePicker.Services | MediaLibrary.Commands | Audio.Services | Video.Services | Location.Services | Notifications.Commands | Biometrics.Services | KeepAwake.Services | ScreenOrientation.Services | SplashScreen.Services | TrackingTransparency.Services | StatusBar.Services | SMS.Services
 
 /**
  * Mounts `component` in each window native opens. The component may only
