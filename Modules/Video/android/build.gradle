@@ -5,3 +5,7 @@ dependencies {
   implementation "androidx.media3:media3-exoplayer-hls:$media3"
   implementation "androidx.media3:media3-ui:$media3"
 }
+
+// The PlayerView layout, which picks a TextureView. Paths here resolve
+// against the runtime library, so name this module's own folder.
+android.sourceSets.main.res.srcDirs += [new File(buildscript.sourceFile.parentFile, "src/main/res")]

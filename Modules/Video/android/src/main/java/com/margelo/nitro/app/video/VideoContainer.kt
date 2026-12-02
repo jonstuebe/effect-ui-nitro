@@ -2,19 +2,23 @@ package com.margelo.nitro.app.video
 
 import android.content.Context
 import android.graphics.Color
+import android.view.LayoutInflater
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import com.margelo.nitro.renderer.NitroViewGroup
+import com.margelo.nitroui.runtime.R
 
 /**
  * The video view's native view: a Media3 `PlayerView` filling it, for the
  * picture and its controls, and word of when it enters or leaves a window,
- * so the player only exists while it can be seen.
+ * so the player only exists while it can be seen. It clips to its rounded
+ * outline whatever `overflow` says, as the iOS view clips to its bounds.
  */
 @OptIn(UnstableApi::class)
 internal class VideoContainer(context: Context) : NitroViewGroup(context) {
-  val playerView = PlayerView(context).apply {
+  // Inflated, since only XML can make PlayerView draw on a TextureView.
+  val playerView = (LayoutInflater.from(context).inflate(R.layout.nitro_video_player_view, null) as PlayerView).apply {
     setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
     // Black behind letterboxing and before the first frame, as on iOS.
     setShutterBackgroundColor(Color.BLACK)
@@ -25,6 +29,12 @@ internal class VideoContainer(context: Context) : NitroViewGroup(context) {
 
   init {
     addView(playerView)
+    clipToOutline = true
+  }
+
+  // nitro-ui only clips with `overflow: hidden`, and sets this after each update.
+  override fun setClipToOutline(clipToOutline: Boolean) {
+    super.setClipToOutline(true)
   }
 
   override fun onAttachedToWindow() {

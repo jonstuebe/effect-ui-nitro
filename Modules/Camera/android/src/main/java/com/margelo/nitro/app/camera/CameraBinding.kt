@@ -2,6 +2,7 @@ package com.margelo.nitro.app.camera
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
@@ -49,9 +50,11 @@ internal class CameraBinding(
   private val handler = Handler(Looper.getMainLooper())
 
   /**
-   * Reports a camera that opened but never sends frames (the emulator's
-   * extra back camera does that) instead of leaving the view starting
-   * forever. Armed whenever frames are expected; waits while the app is in
+   * Reports a camera that opened but never sends frames instead of leaving
+   * the view starting forever. The emulator's back camera does that when it
+   * passes through a host webcam the emulator can't read
+   * (`hw.camera.back=webcam0`): its HAL logs "Unable to obtain video frame
+   * from the camera" and stalls. Armed whenever frames are expected; waits while the app is in
    * the background, where CameraX closes the camera.
    */
   private val readyTimeout = object : Runnable {
@@ -61,9 +64,12 @@ internal class CameraBinding(
         handler.postDelayed(this, READY_TIMEOUT_MS)
         return
       }
+      val hint = if (isEmulator) {
+        " On the emulator, check the AVD's camera setting: a webcam camera needs the host's webcam, and allowing the emulator to use it; \"emulated\" always works."
+      } else ""
       onError(CameraMountError(
         CameraMountErrorCode.TIMEOUT,
-        "The camera opened but sent no frames within ${READY_TIMEOUT_MS / 1000} seconds."
+        "The camera opened but sent no frames within ${READY_TIMEOUT_MS / 1000} seconds.$hint"
       ))
     }
   }
@@ -240,11 +246,10 @@ internal class CameraBinding(
   }
 
   /**
-   * The facing's primary camera: the one with the lowest camera ID. CameraX
-   * otherwise takes whichever its filtered list puts first, which on the
-   * emulator can be a second back camera from another provider (ID 10) that
-   * opens but never sends frames. Phones list their main camera for each
-   * facing first, as ID 0 and 1.
+   * The facing's primary camera: the one with the lowest camera ID, as
+   * phones list their main camera for each facing first (ID 0 and 1).
+   * CameraX otherwise takes whichever its filtered list puts first, which
+   * can be a secondary lens.
    */
   @OptIn(markerClass = [ExperimentalCamera2Interop::class])
   private fun primaryCameraSelector(facing: CameraFacing): CameraSelector {
@@ -271,6 +276,9 @@ internal class CameraBinding(
   companion object {
     private const val READY_TIMEOUT_MS = 10_000L
     private const val CAPTURE_TIMEOUT_MS = 15_000L
+
+    // The emulator's goldfish/ranchu hardware.
+    private val isEmulator = Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish"
 
     // Rotating and compressing a full-size picture is too slow for the main thread.
     private val encoder = Executors.newSingleThreadExecutor()

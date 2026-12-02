@@ -10,6 +10,10 @@ final class AudioRecorderSession: NSObject, AVAudioRecorderDelegate {
   private var pendingStop: ((Result<Recording, Error>) -> Void)?
   private var stoppedDurationMillis: Double = 0
   private var isStopped = false
+  /// `AVAudioRecorder.delegate` is weak, and the owner drops the session as
+  /// soon as it asks it to stop, so it keeps itself alive until it finishes.
+  private var keepAlive: AudioRecorderSession?
+  private var stopTimeout: DispatchWorkItem?
   /// Called when the recorder stops by itself: an encoding error, or the
   /// session taking the microphone away.
   var onInterrupted: (() -> Void)?
@@ -39,11 +43,20 @@ final class AudioRecorderSession: NSObject, AVAudioRecorderDelegate {
 
   func resume() -> Bool { recorder.record() }
 
-  /// Finishes the file; completes once the recorder has closed it.
+  /// Finishes the file; completes once the recorder has closed it, or after
+  /// a few seconds if it never says so, so the caller always hears back.
   func stop(_ completion: @escaping (Result<Recording, Error>) -> Void) {
     stoppedDurationMillis = durationMillis
     isStopped = true
     pendingStop = completion
+    keepAlive = self
+    let timeout = DispatchWorkItem { [weak self] in
+      guard let self else { return }
+      let written = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { $0 > 0 } ?? false
+      finish(successfully: written)
+    }
+    stopTimeout = timeout
+    DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: timeout)
     recorder.stop()
   }
 
@@ -60,17 +73,26 @@ final class AudioRecorderSession: NSObject, AVAudioRecorderDelegate {
 
   func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
     DispatchQueue.main.async { [self] in
-      guard let completion = pendingStop else {
+      guard pendingStop != nil else {
         onInterrupted?()
         return
       }
-      pendingStop = nil
-      if flag, stoppedDurationMillis > 0 {
-        completion(.success(Recording(uri: url.absoluteString, durationMillis: stoppedDurationMillis)))
-      } else {
-        try? FileManager.default.removeItem(at: url)
-        completion(.failure(RuntimeError("Nothing was recorded.")))
-      }
+      finish(successfully: flag)
+    }
+  }
+
+  /// Settles the pending stop once, from the delegate or the timeout.
+  private func finish(successfully flag: Bool) {
+    stopTimeout?.cancel()
+    stopTimeout = nil
+    defer { keepAlive = nil }
+    guard let completion = pendingStop else { return }
+    pendingStop = nil
+    if flag, stoppedDurationMillis > 0 {
+      completion(.success(Recording(uri: url.absoluteString, durationMillis: stoppedDurationMillis)))
+    } else {
+      try? FileManager.default.removeItem(at: url)
+      completion(.failure(RuntimeError(flag ? "Nothing was recorded." : "The recorder couldn't finish the file.")))
     }
   }
 
