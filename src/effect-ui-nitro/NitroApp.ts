@@ -14,6 +14,7 @@ import * as NitroUi from "./NitroUi"
 import * as Share from "./Share"
 import * as Clipboard from "./Clipboard"
 import * as Permissions from "./Permissions"
+import * as Camera from "./Camera"
 
 /**
  * In debug builds, nitro-ui's dev client hides its "Loading JS bundle" overlay
@@ -35,7 +36,7 @@ const signalFirstRender = (): void => {
  * The services every component may require: the host, and the native
  * services this module provides with it, such as the share sheet.
  */
-export type Services = NitroUi.Host | Share.Share | Clipboard.Services | Permissions.Services
+export type Services = NitroUi.Host | Share.Share | Clipboard.Services | Permissions.Services | Camera.Services
 
 /**
  * Mounts `component` in each window native opens. The component may only
@@ -72,6 +73,7 @@ export const register = <Name extends string, Props, Model, Msg, Events>(
         Effect.provide(Share.Share.layer),
         Effect.provide(Clipboard.layer),
         Effect.provide(Permissions.layer),
+        Effect.provide(Camera.layer),
         Effect.provideContext(services),
         Effect.tapCause(Effect.logError)
       )
