@@ -64,6 +64,12 @@ export interface ElementExtension {
    * own one (a stack or tab screen). Navigators nested inside attach to it.
    */
   readonly controllerOf?: (node: NitroNode) => ViewController | undefined
+  /**
+   * A navigator attached to (`true`) or left (`false`) this element's
+   * controller. A nested navigator lays itself out under the bars and
+   * home indicator, so the owner should stop insetting its content.
+   */
+  readonly navigatorAttached?: (node: NitroNode, attached: boolean) => void
 }
 
 const extensions = new Map<string, ElementExtension>()
@@ -73,13 +79,37 @@ const extensions = new Map<string, ElementExtension>()
  * ancestor element that owns one, else the window's root controller.
  * `undefined` while `node` isn't in the tree.
  */
-export const enclosingController = (node: NitroNode, context: ExtensionContext): ViewController | undefined => {
+export const enclosingController = (node: NitroNode, context: ExtensionContext): ViewController | undefined =>
+  enclosingOwner(node, context)?.controller
+
+const enclosingOwner = (
+  node: NitroNode,
+  context: ExtensionContext
+): { readonly controller: ViewController | undefined; readonly owner: NitroNode | undefined } | undefined => {
   for (let at = node.parent; at !== undefined; at = at.parent) {
     const controller = extensions.get(at.tag)?.controllerOf?.(at)
-    if (controller !== undefined) return controller
-    if (at.tag === "root") return context.rootController
+    if (controller !== undefined) return { controller, owner: at }
+    if (at.tag === "root") return { controller: context.rootController, owner: undefined }
   }
   return undefined
+}
+
+/**
+ * For a navigator about to attach: its parent controller, as
+ * `enclosingController`, and the element that owns it, which is told a
+ * navigator now lives in it. Call the returned `detach` when the
+ * navigator leaves. `undefined` while `node` isn't in the tree.
+ */
+export const attachNavigator = (
+  node: NitroNode,
+  context: ExtensionContext
+): { readonly controller: ViewController; readonly detach: () => void } | undefined => {
+  const found = enclosingOwner(node, context)
+  if (found?.controller === undefined) return undefined
+  const owner = found.owner
+  const notify = owner === undefined ? undefined : extensions.get(owner.tag)?.navigatorAttached
+  notify?.(owner!, true)
+  return { controller: found.controller, detach: () => notify?.(owner!, false) }
 }
 
 /** Registers host handling for an element tag. */

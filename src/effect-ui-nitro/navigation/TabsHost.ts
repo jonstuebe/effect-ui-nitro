@@ -13,7 +13,7 @@ import type { ListenerSubscription } from "nitro-ui-renderer"
 import { viewPropsSetters } from "nitro-ui-renderer"
 import { Platform } from "nitro-ui-core"
 import type { ViewController } from "nitro-ui-renderer/hybrids"
-import { type ExtensionContext, NitroNode, registerElement, enclosingController } from "../NitroHost"
+import { attachNavigator, type ExtensionContext, NitroNode, registerElement } from "../NitroHost"
 import { makeScreen, makeTabs, type NavigationScreen, type NavigationTabs } from "./TabsNative"
 
 export const tabsTag = "navTabs"
@@ -36,6 +36,8 @@ interface TabsState {
   readonly tabs: NavigationTabs
   readonly subscription: ListenerSubscription
   attachedTo: ViewController | undefined
+  /** Tells the enclosing screen this tab controller left it. */
+  detach: (() => void) | undefined
 }
 
 interface ScreenState {
@@ -85,7 +87,7 @@ registerElement(tabsTag, {
       setTimeout(() => syncSelection(node), 0)
     })
     viewPropsSetters.layout?.(tabs, { flex: 1 })
-    tabsStates.set(node, { tabs, subscription, attachedTo: undefined })
+    tabsStates.set(node, { tabs, subscription, attachedTo: undefined, detach: undefined })
     liveTabs.add(node)
     return node
   },
@@ -98,7 +100,9 @@ registerElement(tabsTag, {
     const state = tabsStates.get(node)
     if (state === undefined) return
     if (state.attachedTo !== undefined) state.tabs.removeFromParent()
+    state.detach?.()
     state.attachedTo = undefined
+    state.detach = undefined
     state.subscription.remove()
     liveTabs.delete(node)
   },
@@ -106,10 +110,11 @@ registerElement(tabsTag, {
     for (const node of liveTabs) {
       const state = tabsStates.get(node)!
       if (state.attachedTo === undefined) {
-        const parent = enclosingController(node, context)
+        const parent = attachNavigator(node, context)
         if (parent !== undefined) {
-          state.tabs.attachTo(parent)
-          state.attachedTo = parent
+          state.tabs.attachTo(parent.controller)
+          state.attachedTo = parent.controller
+          state.detach = parent.detach
         }
       }
       syncSelection(node)

@@ -14,7 +14,7 @@
 import type { ListenerSubscription } from "nitro-ui-renderer"
 import { processColor, viewPropsSetters } from "nitro-ui-renderer"
 import type { ViewController } from "nitro-ui-renderer/hybrids"
-import { enclosingController, type ExtensionContext, NitroNode, registerElement } from "../NitroHost"
+import { attachNavigator, type ExtensionContext, NitroNode, registerElement } from "../NitroHost"
 import * as LargeTitle from "./LargeTitle"
 import * as Native from "./NativeNavigation"
 import type { PopPayload, ScreenOptions } from "./StackElements"
@@ -26,6 +26,8 @@ interface StackState {
   readonly stack: Native.NavigationStack
   readonly pops: ListenerSubscription
   attachedTo: ViewController | undefined
+  /** Tells the enclosing screen this stack left it. */
+  detach: (() => void) | undefined
   /** The screens the native stack holds, bottom first. */
   readonly native: Array<NitroNode>
 }
@@ -35,6 +37,10 @@ interface ScreenState {
   readonly subscriptions: ReadonlyArray<ListenerSubscription>
   options: ScreenOptions
   largeTitle: boolean | undefined
+  /** How many navigators are attached to this screen's controller. */
+  navigators: number
+  /** Re-sizes the screen, e.g. after `navigators` changes. */
+  readonly resize: () => void
 }
 
 const stackStates = new Map<NitroNode, StackState>()
@@ -49,11 +55,15 @@ const inTree = (node: NitroNode): boolean => {
 
 
 // StackScreen.tsx: the screen fills its controller's view, which UIKit
-// sizes. Its content stays clear of the bars by the safe area.
-const sizeScreen = (screen: Native.NavigationScreen, prev: unknown) => {
+// sizes. Its content stays clear of the bars by the safe area, unless a
+// navigator lives in it: a nested tab bar or stack lays itself out under
+// the bars and home indicator, so insetting it too squeezes it (iOS) or
+// leaves a gap below it (Android).
+const noInsets = { top: 0, bottom: 0, left: 0, right: 0 }
+const sizeScreen = (screen: Native.NavigationScreen, prev: unknown, hostsNavigator: boolean) => {
   const view = screen.viewController.view
   const { width, height } = view.getFrame()
-  const insets = view.safeAreaInsets
+  const insets = hostsNavigator ? noInsets : view.safeAreaInsets
   const layout = {
     position: "absolute",
     top: 0,
@@ -112,6 +122,7 @@ const disposeStack = (node: NitroNode) => {
   stackStates.delete(node)
   state.pops.remove()
   if (state.attachedTo !== undefined) state.stack.removeFromParent()
+  state.detach?.()
 }
 
 const disposeScreen = (node: NitroNode) => {
@@ -136,7 +147,7 @@ registerElement(stackTag, {
         events!.dispatch("pop", handler, payload)
       }
     })
-    stackStates.set(node, { stack, pops, attachedTo: undefined, native: [] })
+    stackStates.set(node, { stack, pops, attachedTo: undefined, detach: undefined, native: [] })
     return node
   },
   remove: disposeStack,
@@ -149,10 +160,11 @@ registerElement(stackTag, {
       }
       reconcile(state, node.children)
       if (state.attachedTo === undefined) {
-        const parent = enclosingController(node, context)
+        const parent = attachNavigator(node, context)
         if (parent !== undefined) {
-          state.stack.attachTo(parent)
-          state.attachedTo = parent
+          state.stack.attachTo(parent.controller)
+          state.attachedTo = parent.controller
+          state.detach = parent.detach
         }
       }
     }
@@ -172,22 +184,28 @@ registerElement(stackTag, {
 
 registerElement(screenTag, {
   controllerOf: (node) => screenStates.get(node)?.screen.viewController,
+  navigatorAttached(node, attached) {
+    const state = screenStates.get(node)
+    if (state === undefined) return
+    state.navigators += attached ? 1 : -1
+    state.resize()
+  },
   create(tag, context) {
     const screen = Native.makeScreen()
     // createStackNavigator.tsx's defaults.
     screen.headerShown = true
     screen.presentation = "card"
     const node = new NitroNode(tag, screen)
-    let layout = sizeScreen(screen, undefined)
+    let layout = sizeScreen(screen, undefined, false)
     const resize = () => {
-      layout = sizeScreen(screen, layout)
+      layout = sizeScreen(screen, layout, (screenStates.get(node)?.navigators ?? 0) > 0)
       context.requestLayout()
     }
     const subscriptions = [
       screen.viewController.addOnSizeChangedListener(resize),
       screen.viewController.addOnSafeAreaInsetsChangedListener(resize)
     ]
-    screenStates.set(node, { screen, subscriptions, options: {}, largeTitle: undefined })
+    screenStates.set(node, { screen, subscriptions, options: {}, largeTitle: undefined, navigators: 0, resize })
     return node
   },
   setProp(node, name, value) {
