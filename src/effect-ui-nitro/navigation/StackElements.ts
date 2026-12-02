@@ -45,6 +45,11 @@ export interface ScreenOptions extends
 {
   /** Shows the title as an iOS large title. Defaults to false. */
   readonly largeTitle?: boolean
+  /**
+   * The screen's own background, behind the safe-area padding too. A sheet
+   * needs one: on iOS 26 see-through sheet content shows the system glass.
+   */
+  readonly background?: StackNavigationOptions["headerTintColor"]
 }
 
 /** A screen's content: elements and components, never bare text. */

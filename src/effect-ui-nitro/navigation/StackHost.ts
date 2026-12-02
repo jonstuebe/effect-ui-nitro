@@ -204,6 +204,10 @@ registerElement(screenTag, {
     if (next.headerTintColor !== old.headerTintColor) {
       screen.headerTintColor = next.headerTintColor === undefined ? undefined : processColor(next.headerTintColor)
     }
+    if (next.background !== old.background) {
+      // Arrives resolved for the current scheme; the host re-sends it on a scheme change.
+      screen.setBackgroundColor(next.background === undefined ? undefined : processColor(next.background))
+    }
     if (next.sharedElementId !== old.sharedElementId) screen.sharedElementId = next.sharedElementId
     if (next.sheetAllowedDetents !== old.sheetAllowedDetents) screen.sheetAllowedDetents = next.sheetAllowedDetents
     if (next.sheetInitialDetentIndex !== old.sheetInitialDetentIndex) {
