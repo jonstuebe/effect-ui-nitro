@@ -27,6 +27,7 @@ import * as Location from "./Location"
 import * as Notifications from "./Notifications"
 import * as Biometrics from "./Biometrics"
 import * as KeepAwake from "./KeepAwake"
+import * as ScreenOrientation from "./ScreenOrientation"
 
 /**
  * In debug builds, nitro-ui's dev client hides its "Loading JS bundle" overlay
@@ -66,10 +67,11 @@ const capabilities = Layer.mergeAll(
   Location.layer,
   Notifications.layer,
   Biometrics.layer,
-  KeepAwake.layer
+  KeepAwake.layer,
+  ScreenOrientation.layer
 )
 
-export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Permissions.Services | Haptics.Services | Sensors.Services | Camera.Services | ImagePicker.Services | MediaLibrary.Commands | Audio.Services | Video.Services | Location.Services | Notifications.Commands | Biometrics.Services | KeepAwake.Services
+export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Permissions.Services | Haptics.Services | Sensors.Services | Camera.Services | ImagePicker.Services | MediaLibrary.Commands | Audio.Services | Video.Services | Location.Services | Notifications.Commands | Biometrics.Services | KeepAwake.Services | ScreenOrientation.Services
 
 /**
  * Mounts `component` in each window native opens. The component may only
