@@ -1,0 +1,4 @@
+[install]
+# Keep the flat node_modules the app had before Modules/ held a workspace
+# package; isolated installs hide nitro-core and nitro-ui-layout from src/.
+linker = "hoisted"
