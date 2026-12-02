@@ -1,0 +1,5 @@
+// Applied to the Nitro UI runtime library, which compiles this module's Kotlin.
+dependencies {
+  // BiometricPrompt and BiometricManager. The same version SecureStore uses.
+  implementation "androidx.biometric:biometric:1.1.0"
+}

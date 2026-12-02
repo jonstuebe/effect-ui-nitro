@@ -47,7 +47,7 @@
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Unlock values kept in secure storage.</string>
+	<string>Unlock values kept in secure storage, and sign in with Face ID in the Biometrics demo.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Read air pressure from the barometer.</string>
 </dict>
