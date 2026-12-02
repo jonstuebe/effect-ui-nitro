@@ -32,6 +32,8 @@
 			</array>
 		</dict>
 	</dict>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>The Bluetooth demo scans for nearby Bluetooth devices, connects to one and reads its services.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>The Camera demo shows a live preview and takes pictures, and the Permissions demo asks for the camera to show how the prompt works.</string>
 	<key>NSMicrophoneUsageDescription</key>
