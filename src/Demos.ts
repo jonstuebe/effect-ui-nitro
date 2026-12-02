@@ -26,6 +26,7 @@ import { LocationDemo } from "./demos/Location"
 import { NotificationsDemo } from "./demos/Notifications"
 import { GlassDemo } from "./demos/Glass"
 import { BiometricsDemo } from "./demos/Biometrics"
+import { KeepAwakeDemo } from "./demos/KeepAwake"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 import { SignIn } from "./demos/TextInput"
@@ -33,7 +34,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications", "glass", "biometrics"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications", "glass", "biometrics", "keepAwake"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -74,7 +75,8 @@ const demos: { readonly [K in DemoId]: Demo } = {
   location: { title: "Location", detail: "Position, watching, heading and geocoding", presentation: "card" },
   notifications: { title: "Notifications", detail: "Schedule, cancel and tap local notifications", presentation: "card" },
   glass: { title: "Liquid Glass", detail: "nitro-ui-glass: a glass card and merging shapes", presentation: "card" },
-  biometrics: { title: "Biometrics", detail: "Face ID, Touch ID and BiometricPrompt", presentation: "card" }
+  biometrics: { title: "Biometrics", detail: "Face ID, Touch ID and BiometricPrompt", presentation: "card" },
+  keepAwake: { title: "Keep Awake", detail: "Tags, a Subscription, and the screen kept on", presentation: "card" }
 }
 
 const order = DemoId.literals
@@ -166,6 +168,8 @@ export const Demos = NitroUi.component({
           return GlassDemo(h, {})
         case "biometrics":
           return BiometricsDemo(h, {})
+        case "keepAwake":
+          return KeepAwakeDemo(h, {})
       }
     }
     return Stack.view(h, model.stack, {

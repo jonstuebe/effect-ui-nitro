@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "keepawake"
+  ],
+  "apple": {
+    "moduleName": "KeepAwake"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "keepawake"
+    ],
+    "cxxLibName": "KeepAwake"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

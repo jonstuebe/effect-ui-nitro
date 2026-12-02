@@ -328,6 +328,15 @@ ClickedSignIn: ($) =>
 ```
 
 By default the device passcode is the fallback after failed attempts (`.deviceOwnerAuthentication`, `BIOMETRIC_WEAK | DEVICE_CREDENTIAL`); `disableDeviceFallback` allows biometrics only. `fallbackLabel` is iOS's fallback button, which then fails with `UserFallback`; `biometricsSecurityLevel` (`weak` or `strong`, Class 2 or 3) and `requireConfirmation` are Android only. One prompt opens at a time; a second fails with `AppCancel`. `CancelAuthenticate`, or interrupting `authenticate`, closes the prompt with `AppCancel` on both platforms: iOS invalidates the `LAContext`, which Expo doesn't do. A face or finger that doesn't match fails with `AuthenticationFailed` on iOS; Android's prompt lets the person retry until `Lockout`. iOS biometrics are all `biometricStrong`. iOS needs `NSFaceIDUsageDescription` in `ios/NitroUI/Info.plist` (without it a Face ID prompt fails with `NotAvailable` instead of crashing), and Android `USE_BIOMETRIC` in the manifest. Not ported: Android's prompt subtitle and description, and crypto-bound authentication (`SecureStore`'s `requireAuthentication` does that). `src/demos/Biometrics.ts` checks the device, authenticates with and without the passcode fallback, cancels from the app, and shows the typed failures.
+## Keep awake
+
+nitro-ui has no keep-awake API, so `Modules/KeepAwake` is an app-local Nitro module modelled on `expo-keep-awake`: `UIApplication.isIdleTimerDisabled` on iOS, `FLAG_KEEP_SCREEN_ON` on the Activity's window on Android. As in Expo, several tags can be active at once and the screen stays awake while any is. `src/effect-ui-nitro/KeepAwake.ts` has the Subscription form, Effect UI's `useKeepAwake`: return `KeepAwake.subscription(tag)` from `subscriptions` and the tag is held for exactly as long as it's returned:
+
+```ts
+subscriptions: ($) => [$.model.playing && KeepAwake.subscription("player")]
+```
+
+For a tag a component turns on and off itself there are the `Activate` and `Deactivate` Commands (and `GetState`), failing with `KeepAwakeFailed`, provided by `NitroApp` as `KeepAwake.layer`; `KeepAwake.onChange` sends the active tags and the platform's flag, read back, on each change. The same actions are plain Effects (`KeepAwake.activate(tag)`, `deactivate`, `getState`). Deactivating a tag that isn't active fails, where Expo ignores it, so a mistyped tag shows up. Tags are per process and shared, so a `Deactivate` of a Subscription's tag releases it under the Subscription: give each place its own tag. A Command's tag outlives the component that activated it until something deactivates it. Android sets the flag again when the Activity is recreated, and fails to activate when there's no Activity; iOS disables the idle timer again each time the app becomes active, in case something else re-enabled it. A JS reload releases every tag. `src/demos/KeepAwake.ts` toggles two tags, holds a third with the Subscription, reads the state back, and fails on an inactive and an empty tag.
 
 ## Not done yet
 
