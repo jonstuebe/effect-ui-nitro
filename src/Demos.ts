@@ -17,6 +17,7 @@ import { ClipboardDemo } from "./demos/Clipboard"
 import { PermissionsDemo } from "./demos/Permissions"
 import { HapticsDemo } from "./demos/Haptics"
 import { SensorsDemo } from "./demos/Sensors"
+import { CameraDemo } from "./demos/Camera"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 import { SignIn } from "./demos/TextInput"
@@ -24,7 +25,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -56,7 +57,9 @@ const demos: { readonly [K in DemoId]: Demo } = {
   secureStore: { title: "Secure Store", detail: "Encrypted key-value storage, as Commands", presentation: "card" },
   permissions: { title: "Permissions", detail: "Check, request and Settings, for every kind", presentation: "card" },
   haptics: { title: "Haptics", detail: "Impact, notification and selection feedback", presentation: "card" },
-  sensors: { title: "Sensors", detail: "Accelerometer, gyroscope, magnetometer, barometer", presentation: "card" }
+  sensors: { title: "Sensors", detail: "Accelerometer, gyroscope, magnetometer, barometer", presentation: "card" },
+  permissions: { title: "Permissions", detail: "Check, request and Settings, for every kind", presentation: "card" },
+  camera: { title: "Camera", detail: "Live preview, flip, flash, zoom and a picture", presentation: "card" }
 }
 
 const order = DemoId.literals
@@ -130,6 +133,8 @@ export const Demos = NitroUi.component({
           return HapticsDemo(h, {})
         case "sensors":
           return SensorsDemo(h, {})
+        case "camera":
+          return CameraDemo(h, {})
       }
     }
     return Stack.view(h, model.stack, {

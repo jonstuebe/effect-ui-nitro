@@ -33,7 +33,7 @@
 		</dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>The Permissions demo asks for the camera to show how the prompt works.</string>
+	<string>The Camera demo shows a live preview and takes pictures, and the Permissions demo asks for the camera to show how the prompt works.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>The Permissions demo asks for the microphone to show how the prompt works.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

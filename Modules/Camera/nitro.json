@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "camera"
+  ],
+  "apple": {
+    "moduleName": "Camera"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "camera"
+    ],
+    "cxxLibName": "Camera"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

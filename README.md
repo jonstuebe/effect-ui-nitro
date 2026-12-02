@@ -146,6 +146,28 @@ subscriptions: ({ model }) => [
 When the device has no such sensor the Subscription sends `onError` with `SensorUnavailable` once and ends, so the iOS simulator, which has no motion sensors, says so rather than waiting. A sensor that can't start, an iOS barometer without the Motion & Fitness permission, or an interval that isn't a number fails with `SensorFailed`. Readings arrive at most once per `intervalMs` (100 by default, at least 10); a new interval is a new Subscription key, so the sensor restarts at it.
 
 Units follow Expo: the accelerometer in g, the gyroscope in rad/s, the magnetometer in µT (calibrated), the barometer in hPa with the altitude change in metres since the Subscription started, and device motion's accelerations in m/s², `rotation` (attitude) in radians and `rotationRate` in degrees per second. Timestamps are seconds since boot. Unlike Expo, both platforms agree on signs and axes: Android's accelerometer, gravity and user acceleration are negated to match CoreMotion (lying face up, z ≈ -1 g), and `rotationRate` is `alpha` about z, `beta` about x and `gamma` about y on both. Only the iOS barometer needs a permission, Motion & Fitness, with `NSMotionUsageDescription` in Info.plist; Android needs none. The iOS barometer reports about once a second whatever the interval. Android pauses sensors while the app is in the background; iOS stops delivering them anyway. The pedometer, light sensor, uncalibrated magnetometer and Expo's `orientation` field aren't ported. `src/demos/Sensors.ts` starts and stops each sensor, shows its rate, the permission and a typed failure.
+## Camera
+
+nitro-ui has no camera, so `Modules/Camera` is an app-local native view (a Nitro view extending nitro-ui's `View`) modelled on Expo's `CameraView`: an `AVCaptureSession` with an `AVCaptureVideoPreviewLayer` and `AVCapturePhotoOutput` on iOS, CameraX (`PreviewView` and `ImageCapture`, declared in the module's `android/build.gradle`) on Android. `src/effect-ui-nitro/Camera.ts` exposes it as the `Camera.view(h)` element, with `facing`, `flash` and `zoom` props and `ready` and `mountError` events, and the `TakePicture` Command, which fails with `TakePictureFailed`. `NitroApp` provides `Camera.layer`. The camera never asks for permission: request `camera` with `Permissions.Request` first.
+
+```ts
+view: (h, model) =>
+  Camera.view(h)
+    .layout({ height: 360 })
+    .facing(model.facing)
+    .flash(model.flash)
+    .on("ready", Message.CameraReady())
+    .on("mountError", ({ code, message }) => Message.CameraFailed({ code, message })),
+
+ClickedTakePicture: ($) =>
+  $.run(Camera.TakePicture.make({ quality: 0.8 }).pipe(Command.match({
+    onSuccess: ({ uri, width, height }) => Message.TookPicture({ uri, width, height }),
+    onFailure: ({ reason }) => Message.PictureFailed({ reason })
+  })))
+```
+
+The camera runs while the view is on screen and stops when its screen is covered or closed. `ready` fires each time the preview starts showing frames: on mount, after switching `facing`, and on coming back. `mountError`'s `code` is `unavailable` (no camera facing that way; the iOS simulator has none), `permission` (not granted when the view started; a view that started without permission stays stopped, so remount it, for example with a `key`, once it's granted), or `configuration` (the system refused the camera or it failed while running). `TakePicture` takes the camera with `.id(...)` (default `"default"`) and a JPEG `quality` from 0 to 1, and writes the picture to the cache directory, returning its `file://` URI and upright size in pixels. `zoom` runs from 0 to 1: `setLinearZoom` on Android, the wide camera's zoom factor up to 10x on iOS. The iOS file keeps the sensor's pixels with an EXIF orientation (viewers turn it upright); Android rotates the pixels. Neither mirrors front-camera pictures. Barcode scanning, video recording, the torch, `animateShutter`, `pictureSize`, base64 and EXIF output, and Expo's `PictureRef` aren't ported. `src/demos/Camera.ts` shows permission, the preview with flip, flash and zoom, a picture, the simulator's `unavailable` error, and a typed failure.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.

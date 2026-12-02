@@ -1,0 +1,49 @@
+package com.margelo.nitro.app.camera
+
+import android.content.Context
+import androidx.camera.view.PreviewView
+import com.margelo.nitro.renderer.NitroViewGroup
+
+/**
+ * The camera view's native view: a CameraX `PreviewView` filling it, and
+ * word of when it enters or leaves a window, so the camera only runs while
+ * it can be seen.
+ */
+internal class CameraContainer(context: Context) : NitroViewGroup(context) {
+  val previewView = PreviewView(context).apply {
+    scaleType = PreviewView.ScaleType.FILL_CENTER
+    // A TextureView, so the preview clips and stacks like any other view.
+    implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+  }
+
+  var onWindowChange: ((Boolean) -> Unit)? = null
+
+  init {
+    addView(previewView)
+  }
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    onWindowChange?.invoke(true)
+  }
+
+  override fun onDetachedFromWindow() {
+    onWindowChange?.invoke(false)
+    super.onDetachedFromWindow()
+  }
+
+  // The preview isn't a nitro-ui view, so it has no layout node: it fills this view.
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    val width = MeasureSpec.getSize(widthMeasureSpec)
+    val height = MeasureSpec.getSize(heightMeasureSpec)
+    setMeasuredDimension(width, height)
+    previewView.measure(
+      MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+      MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
+    )
+  }
+
+  override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+    previewView.layout(0, 0, r - l, b - t)
+  }
+}
