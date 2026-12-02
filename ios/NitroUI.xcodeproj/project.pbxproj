@@ -76,6 +76,7 @@
 			buildConfigurationList = B85AA9FB305B1D52002C8DF6 /* Build configuration list for PBXNativeTarget "NitroUI" */;
 			buildPhases = (
 				B8F1E2D3307A1B2C00C4D5E6 /* Bundle JavaScript */,
+				B8F1E2D3307A1B2C00C4D5E7 /* Simulated Entitlements */,
 				B85AA9E4305B1D50002C8DF6 /* Sources */,
 				B85AA9E5305B1D50002C8DF6 /* Frameworks */,
 				B85AA9E6305B1D50002C8DF6 /* Resources */,
@@ -161,6 +162,28 @@
 			shellPath = /bin/sh;
 			shellScript = "\"$NITRO_BUN_BINARY\" \"$NITRO_CLI_PATH\" bundle --root \"$NITRO_PROJECT_ROOT\" --xcode\n";
 		};
+		B8F1E2D3307A1B2C00C4D5E7 /* Simulated Entitlements */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/scripts/simulated-entitlements.sh",
+			);
+			name = "Simulated Entitlements";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Simulated.entitlements",
+				"$(DERIVED_FILE_DIR)/Simulated.entitlements.der",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/scripts/simulated-entitlements.sh\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -177,7 +200,12 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AABBCCDD0000000000000001;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NitroUI.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+				"LD_ENTITLEMENTS_SECTION[sdk=iphonesimulator*]" = "$(inherited)$(NITRO_SIMULATED_ENTITLEMENTS_$(CODE_SIGNING_ALLOWED))";
+				"LD_ENTITLEMENTS_SECTION_DER[sdk=iphonesimulator*]" = "$(inherited)$(NITRO_SIMULATED_ENTITLEMENTS_DER_$(CODE_SIGNING_ALLOWED))";
+				NITRO_SIMULATED_ENTITLEMENTS_DER_NO = "$(DERIVED_FILE_DIR)/Simulated.entitlements.der";
+				NITRO_SIMULATED_ENTITLEMENTS_NO = "$(DERIVED_FILE_DIR)/Simulated.entitlements";
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.effectuinitro;
 				MARKETING_VERSION = 1.0.0;
 				CURRENT_PROJECT_VERSION = 1;
@@ -207,7 +235,12 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AABBCCDD0000000000000001;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NitroUI.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+				"LD_ENTITLEMENTS_SECTION[sdk=iphonesimulator*]" = "$(inherited)$(NITRO_SIMULATED_ENTITLEMENTS_$(CODE_SIGNING_ALLOWED))";
+				"LD_ENTITLEMENTS_SECTION_DER[sdk=iphonesimulator*]" = "$(inherited)$(NITRO_SIMULATED_ENTITLEMENTS_DER_$(CODE_SIGNING_ALLOWED))";
+				NITRO_SIMULATED_ENTITLEMENTS_DER_NO = "$(DERIVED_FILE_DIR)/Simulated.entitlements.der";
+				NITRO_SIMULATED_ENTITLEMENTS_NO = "$(DERIVED_FILE_DIR)/Simulated.entitlements";
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.effectuinitro;
 				MARKETING_VERSION = 1.0.0;
 				CURRENT_PROJECT_VERSION = 1;
