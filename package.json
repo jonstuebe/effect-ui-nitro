@@ -15,6 +15,7 @@
     "app-mailcomposer": "workspace:*",
     "app-medialibrary": "workspace:*",
     "app-navigationlargetitle": "workspace:*",
+    "app-navigationsheet": "workspace:*",
     "app-notifications": "workspace:*",
     "app-permissions": "workspace:*",
     "app-reminders": "workspace:*",

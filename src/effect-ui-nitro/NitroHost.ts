@@ -41,6 +41,8 @@ export interface ElementExtension {
   readonly setProp?: (node: NitroNode, name: string, value: unknown, context: ExtensionContext) => boolean
   readonly remove?: (node: NitroNode, context: ExtensionContext) => void
   readonly commit?: (context: ExtensionContext) => void
+  /** Runs after every layout pass, to read laid-out frames. */
+  readonly afterLayout?: (context: ExtensionContext) => void
   /** The native view this element's children go in, when it isn't `node.view`. */
   readonly childContainer?: (node: NitroNode) => ViewSpec
   /**
@@ -265,6 +267,7 @@ export const make = (
     const node = getViewLayoutNode(rootView)
     nitroLayout.NLSolve(node, width, height)
     nitroLayout.NLApplyLayout(node)
+    for (const extension of extensions.values()) extension.afterLayout?.(context)
   }
 
   let layoutPending = false

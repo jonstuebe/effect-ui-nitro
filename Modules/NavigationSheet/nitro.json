@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "navigationsheet"
+  ],
+  "apple": {
+    "moduleName": "NavigationSheet"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "navigationsheet"
+    ],
+    "cxxLibName": "NavigationSheet"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
