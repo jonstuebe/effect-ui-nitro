@@ -32,7 +32,8 @@
     "nitro-ui-navigation": "0.3.0",
     "nitro-ui-renderer": "0.3.0",
     "react": "19.3.0",
-    "app-mailcomposer": "workspace:*"
+    "app-mailcomposer": "workspace:*",
+    "app-calendar": "workspace:*"
   },
   "workspaces": [
     "Modules/*"
