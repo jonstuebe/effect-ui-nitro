@@ -1,0 +1,23 @@
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
+index d465380c57630e4480d2844a2f46eded33b1f394..222f3380c095f2fd1f758925cfc32335b2cb1782 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
+@@ -15,7 +15,17 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
+     val bottom = label.paddingBottom
+     label.setPadding(0, 0, 0, 0)
+     label.measure(widthSpec, heightSpec)
+-    val measuredWidth = label.measuredWidth / density
++    // The layout engine rounds a view's left and right edges to the pixel
++    // grid separately, so a label placed at a half-pixel offset (centred,
++    // say) can come out a pixel narrower than it measured, and the TextView
++    // then wraps its last word onto a line that isn't shown. A pixel of slack
++    // keeps the frame at least as wide as the text.
++    val slackWidth = when (View.MeasureSpec.getMode(widthSpec)) {
++      View.MeasureSpec.EXACTLY -> label.measuredWidth
++      View.MeasureSpec.AT_MOST -> minOf(label.measuredWidth + 1, View.MeasureSpec.getSize(widthSpec))
++      else -> label.measuredWidth + 1
++    }
++    val measuredWidth = slackWidth / density
+     val measuredHeight = label.measuredHeight / density
+     label.setPadding(left, top, right, bottom)
+     val rawWidth = measuredWidth.toRawBits()
