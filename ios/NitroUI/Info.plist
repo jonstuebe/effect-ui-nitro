@@ -41,7 +41,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>The Permissions demo asks to add photos to show how the prompt works.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>The Permissions demo asks for your location to show how the prompt works.</string>
+	<string>The Location demo shows where you are, and the Permissions demo asks for your location to show how the prompt works.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>The Permissions demo asks for background location to show how the prompt works.</string>
 	<key>UILaunchScreen</key>

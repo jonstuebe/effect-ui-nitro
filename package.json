@@ -18,7 +18,8 @@
     "app-permissions": "workspace:*",
     "app-haptics": "workspace:*",
     "app-sensors": "workspace:*",
-    "app-camera": "workspace:*"
+    "app-camera": "workspace:*",
+    "app-location": "workspace:*"
   },
   "workspaces": [
     "Modules/*"
