@@ -3,8 +3,9 @@ internal import UIKit
 
 /// The video view: an `AVPlayerViewController`'s view filling it, for its
 /// native controls, and word of when it enters or leaves a window, so the
-/// player only exists while it can be seen. Expo's `VideoView` hosts the
-/// controller's view the same way, without a parent view controller.
+/// player only exists while it can be seen. While in a window the controller
+/// is a child of the nearest view controller: without a parent, UIKit shows
+/// the picture but not the playback controls.
 final class VideoContainerView: UIView {
   let controller = AVPlayerViewController()
 
@@ -29,7 +30,37 @@ final class VideoContainerView: UIView {
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
+    if window != nil {
+      attachToParentController()
+    } else {
+      detachFromParentController()
+    }
     onWindowChange?(window != nil)
+  }
+
+  /// The nearest view controller up the responder chain: the screen this view is on.
+  private var hostController: UIViewController? {
+    var responder: UIResponder? = next
+    while let current = responder {
+      if let controller = current as? UIViewController { return controller }
+      responder = current.next
+    }
+    return nil
+  }
+
+  private func attachToParentController() {
+    guard let parent = hostController, controller.parent !== parent else { return }
+    detachFromParentController()
+    parent.addChild(controller)
+    // The view is already in this view; only the controller containment changes.
+    controller.didMove(toParent: parent)
+  }
+
+  private func detachFromParentController() {
+    guard controller.parent != nil else { return }
+    controller.willMove(toParent: nil)
+    // removeFromParent leaves the controller's view where it is, in this view.
+    controller.removeFromParent()
   }
 
   // The controller's view isn't a nitro-ui view, so it has no layout node: it fills this view.
