@@ -11,6 +11,7 @@ import "./elements/ListHost"
 import "./elements/ScrollViewHost"
 import "./elements/TextInputHost"
 import * as NitroUi from "./NitroUi"
+import * as SecureStore from "./SecureStore"
 import * as Share from "./Share"
 
 /**
@@ -33,7 +34,7 @@ const signalFirstRender = (): void => {
  * The services every component may require: the host, and the native
  * services this module provides with it, such as the share sheet.
  */
-export type Services = NitroUi.Host | Share.Share
+export type Services = NitroUi.Host | Share.Share | SecureStore.SecureStore
 
 /**
  * Mounts `component` in each window native opens. The component may only
@@ -68,6 +69,7 @@ export const register = <Name extends string, Props, Model, Msg, Events>(
         Effect.andThen(Effect.never),
         Effect.scoped,
         Effect.provide(Share.Share.layer),
+        Effect.provide(SecureStore.layer),
         Effect.provideContext(services),
         Effect.tapCause(Effect.logError)
       )
