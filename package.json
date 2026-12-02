@@ -12,7 +12,8 @@
     "nitro-ui-renderer": "0.3.0",
     "react": "19.3.0",
     "app-sharesheet": "workspace:*",
-    "app-clipboard": "workspace:*"
+    "app-clipboard": "workspace:*",
+    "app-filesystem": "workspace:*"
   },
   "workspaces": [
     "Modules/*"

@@ -7,6 +7,7 @@
       "dependencies": {
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@main",
         "app-clipboard": "workspace:*",
+        "app-filesystem": "workspace:*",
         "app-navigationlargetitle": "workspace:*",
         "app-sharesheet": "workspace:*",
         "app-textinputtraits": "workspace:*",
@@ -26,6 +27,14 @@
     },
     "Modules/Clipboard": {
       "name": "app-clipboard",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+      },
+    },
+    "Modules/FileSystem": {
+      "name": "app-filesystem",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -216,6 +225,8 @@
     "ansi-styles": ["ansi-styles@6.2.3", "", {}, "sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg=="],
 
     "app-clipboard": ["app-clipboard@workspace:Modules/Clipboard"],
+
+    "app-filesystem": ["app-filesystem@workspace:Modules/FileSystem"],
 
     "app-navigationlargetitle": ["app-navigationlargetitle@workspace:Modules/NavigationLargeTitle"],
 
