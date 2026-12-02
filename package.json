@@ -11,7 +11,8 @@
     "nitro-ui-navigation": "0.3.0",
     "nitro-ui-renderer": "0.3.0",
     "react": "19.3.0",
-    "app-sharesheet": "workspace:*"
+    "app-sharesheet": "workspace:*",
+    "app-securestore": "workspace:*"
   },
   "workspaces": [
     "Modules/*"
