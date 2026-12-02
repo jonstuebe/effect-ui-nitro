@@ -32,6 +32,7 @@ import { HoldLaunchSplash, SplashScreenDemo } from "./demos/SplashScreen"
 import { TrackingTransparencyDemo } from "./demos/TrackingTransparency"
 import { SqliteSpikeDemo } from "./demos/SqliteSpike"
 import { StatusBarDemo } from "./demos/StatusBar"
+import { SMSDemo } from "./demos/SMS"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 import { SignIn } from "./demos/TextInput"
@@ -39,7 +40,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications", "glass", "biometrics", "keepAwake", "screenOrientation", "splashScreen", "trackingTransparency", "sqliteSpike", "statusBar"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications", "glass", "biometrics", "keepAwake", "screenOrientation", "splashScreen", "trackingTransparency", "sqliteSpike", "statusBar", "sms"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -86,7 +87,8 @@ const demos: { readonly [K in DemoId]: Demo } = {
   splashScreen: { title: "Splash Screen", detail: "Hold the launch screen, then hide it with a fade", presentation: "card" },
   trackingTransparency: { title: "Tracking Transparency", detail: "Ask to track, and the advertising ID", presentation: "card" },
   sqliteSpike: { title: "SQLite Spike", detail: "nitro-sqlite alpha: sync, async, listener", presentation: "card" },
-  statusBar: { title: "Status Bar", detail: "Style, hide and show, as part of the view", presentation: "card" }
+  statusBar: { title: "Status Bar", detail: "Style, hide and show, as part of the view", presentation: "card" },
+  sms: { title: "SMS", detail: "Compose a text, with recipients and an image", presentation: "card" }
 }
 
 const order = DemoId.literals
@@ -191,6 +193,8 @@ export const Demos = NitroUi.component({
           return SqliteSpikeDemo(h, {})
         case "statusBar":
           return StatusBarDemo(h, {})
+        case "sms":
+          return SMSDemo(h, {})
       }
     }
     return Stack.view(h, model.stack, {
