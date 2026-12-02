@@ -134,12 +134,13 @@ export const Demos = NitroUi.component({
         Route.match(route, {
           Index: () =>
             screen.options({ title: "Demos", largeTitle: true }).children(
-              h.view.layout({ flex: 1 }).style({ background: Color.system.groupedBackground }).children(
+              // Scrolls: the list outgrows one screen as demos are added.
+              h.scrollView.layout({ flex: 1 }).style({ background: Color.system.groupedBackground }).children(
                 h.view.layout({ marginTop: 12, gap: 1 }).style({ background: Color.system.separator }).children(
                   order.map((id) => Row(h, demos[id], DemosMessage.Opened({ id })))
                 ),
                 h.text
-                  .layout({ marginTop: 12, marginHorizontal: 20 })
+                  .layout({ marginTop: 12, marginHorizontal: 20, marginBottom: 32 })
                   .typography({ fontSize: 13, color: Color.system.secondaryLabel })
                   .children("Sheets (↑) have their own navigation: swipe down to close.")
               )
