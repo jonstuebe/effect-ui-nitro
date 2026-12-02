@@ -28,6 +28,7 @@ import * as Notifications from "./Notifications"
 import * as Biometrics from "./Biometrics"
 import * as KeepAwake from "./KeepAwake"
 import * as ScreenOrientation from "./ScreenOrientation"
+import * as SplashScreen from "./SplashScreen"
 
 /**
  * In debug builds, nitro-ui's dev client hides its "Loading JS bundle" overlay
@@ -68,25 +69,32 @@ const capabilities = Layer.mergeAll(
   Notifications.layer,
   Biometrics.layer,
   KeepAwake.layer,
-  ScreenOrientation.layer
+  ScreenOrientation.layer,
+  SplashScreen.layer
 )
 
-export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Permissions.Services | Haptics.Services | Sensors.Services | Camera.Services | ImagePicker.Services | MediaLibrary.Commands | Audio.Services | Video.Services | Location.Services | Notifications.Commands | Biometrics.Services | KeepAwake.Services | ScreenOrientation.Services
+export type Services = NitroUi.Host | Share.Share | Clipboard.Services | FileSystem.Commands | SecureStore.SecureStore | Permissions.Services | Haptics.Services | Sensors.Services | Camera.Services | ImagePicker.Services | MediaLibrary.Commands | Audio.Services | Video.Services | Location.Services | Notifications.Commands | Biometrics.Services | KeepAwake.Services | ScreenOrientation.Services | SplashScreen.Services
 
 /**
  * Mounts `component` in each window native opens. The component may only
  * require `Services`: a component that needs another service is a type
  * error here until that service is provided.
+ *
+ * `options.splashScreen` keeps the launch screen up past the first render,
+ * until a component returns `SplashScreen.Hide` (see SplashScreen.ts).
  */
 export const register = <Name extends string, Props, Model, Msg, Events>(
   component: Component.Members<Name, Props, Model, Msg, Events, Services, NitroUi.Elements, any>,
-  props: Component.PropsInput<Props, never, never>
+  props: Component.PropsInput<Props, never, never>,
+  options?: { readonly splashScreen?: SplashScreen.Options }
 ): void => {
   Application.registerRoot((scene) => {
     const controller = new ViewController()
     // The window comes first: nitro-ui only knows the color scheme once the
     // app's first window exists, and the host paints with it from the start.
     const window = new Window(scene, controller)
+    // Before the first render, while the launch screen is still up.
+    SplashScreen.holdAtLaunch(window, options?.splashScreen)
     ImageHost.setDisplayScale(window.screen.displayScale)
     const environment = NitroEnvironment.fromController(controller)
     // The host paints the root background and default text for the current scheme.

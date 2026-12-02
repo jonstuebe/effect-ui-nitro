@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "splashscreen"
+  ],
+  "apple": {
+    "moduleName": "SplashScreen"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "splashscreen"
+    ],
+    "cxxLibName": "SplashScreen"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

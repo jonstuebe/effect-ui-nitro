@@ -44,8 +44,8 @@
 	<string>The Location demo shows where you are, and the Permissions demo asks for your location to show how the prompt works.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>The Permissions demo asks for background location to show how the prompt works.</string>
-	<key>UILaunchScreen</key>
-	<dict/>
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock values kept in secure storage, and sign in with Face ID in the Biometrics demo.</string>
 	<key>NSMotionUsageDescription</key>

@@ -28,6 +28,7 @@ import { GlassDemo } from "./demos/Glass"
 import { BiometricsDemo } from "./demos/Biometrics"
 import { KeepAwakeDemo } from "./demos/KeepAwake"
 import { ScreenOrientationDemo } from "./demos/ScreenOrientation"
+import { HoldLaunchSplash, SplashScreenDemo } from "./demos/SplashScreen"
 import { StackNavigation } from "./demos/StackNavigation"
 import { TabsDemo } from "./demos/Tabs"
 import { SignIn } from "./demos/TextInput"
@@ -35,7 +36,7 @@ import * as Color from "./effect-ui-nitro/Color"
 import * as Stack from "./effect-ui-nitro/navigation/Stack"
 import * as NitroUi from "./effect-ui-nitro/NitroUi"
 
-const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications", "glass", "biometrics", "keepAwake", "screenOrientation"])
+const DemoId = Schema.Literals(["counter", "scrollList", "textInput", "image", "environment", "share", "stack", "tabs", "clipboard", "fileSystem", "secureStore", "permissions", "haptics", "sensors", "camera", "imagePicker", "mediaLibrary", "audio", "video", "location", "notifications", "glass", "biometrics", "keepAwake", "screenOrientation", "splashScreen"])
 type DemoId = typeof DemoId.Type
 
 interface Demo {
@@ -78,7 +79,8 @@ const demos: { readonly [K in DemoId]: Demo } = {
   glass: { title: "Liquid Glass", detail: "nitro-ui-glass: a glass card and merging shapes", presentation: "card" },
   biometrics: { title: "Biometrics", detail: "Face ID, Touch ID and BiometricPrompt", presentation: "card" },
   keepAwake: { title: "Keep Awake", detail: "Tags, a Subscription, and the screen kept on", presentation: "card" },
-  screenOrientation: { title: "Screen Orientation", detail: "Live orientation, locks and unlock", presentation: "card" }
+  screenOrientation: { title: "Screen Orientation", detail: "Live orientation, locks and unlock", presentation: "card" },
+  splashScreen: { title: "Splash Screen", detail: "Hold the launch screen, then hide it with a fade", presentation: "card" }
 }
 
 const order = DemoId.literals
@@ -114,7 +116,8 @@ export const Demos = NitroUi.component({
   model: Schema.Struct({ stack: Stack.schema(Route) }),
   message: DemosMessage
 }).make({
-  init: () => ({ stack: Stack.make(Route.Index()) }),
+  // The app holds the splash at launch (src/index.ts); this hides it as the Splash Screen demo's setting says.
+  init: ($) => $.set({ stack: Stack.make(Route.Index()) }).run(HoldLaunchSplash.make()),
   update: {
     Opened: ($, { id }) => $.evolve({ stack: (stack) => Stack.push(stack, Route.Demo({ id })) }),
     WentBack: ($, { count }) => $.evolve({ stack: (stack) => Stack.pop(stack, count) })
@@ -174,6 +177,8 @@ export const Demos = NitroUi.component({
           return KeepAwakeDemo(h, {})
         case "screenOrientation":
           return ScreenOrientationDemo(h, {})
+        case "splashScreen":
+          return SplashScreenDemo(h, {})
       }
     }
     return Stack.view(h, model.stack, {

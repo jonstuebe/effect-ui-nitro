@@ -27,7 +27,8 @@
     "app-notifications": "workspace:*",
     "app-biometrics": "workspace:*",
     "app-keepawake": "workspace:*",
-    "app-screenorientation": "workspace:*"
+    "app-screenorientation": "workspace:*",
+    "app-splashscreen": "workspace:*"
   },
   "workspaces": [
     "Modules/*"
