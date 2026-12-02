@@ -426,6 +426,36 @@ ClickedText: ($) =>
 
 `result` is `sent` or `cancelled` on iOS. Android's messaging app doesn't report back, so it's always `unknown` there, once the app comes back to the front. Failures are typed: `SMSUnavailable` (the device can't send texts: always on the iOS simulator, which has no Messages app), `SMSBadAttachment` (not a readable `file://` URI), `SMSAlreadyComposing` (one composer at a time) and `SMSFailed`. Attachments are `file://` URIs; the MIME type and file name default to the file's own. On Android they're shared through the image picker's FileProvider from `cache/SMS`, copied there first when they're elsewhere, and go to the default messaging app; several go as `ACTION_SEND_MULTIPLE`. Android availability means some app handles `smsto:`, which the manifest's `<queries>` entry lets it see. `src/demos/SMS.ts` shows one and three recipients, an image, cancelling and the failures.
 
+## Bluetooth
+
+Expo has no Bluetooth package, so `Modules/Bluetooth` is an app-local Nitro module for Bluetooth Low Energy in the central role, shaped after `react-native-ble-plx`: CoreBluetooth on iOS (one `CBCentralManager` on its own dispatch queue, made lazily because making it is what shows the permission prompt), and `BluetoothLeScanner` and `BluetoothGatt` on Android, on a handler thread of their own. Android's GATT allows one outstanding operation per connection and drops a second one silently, so each connection runs its reads, writes, descriptor writes, MTU and RSSI requests through one queue, one at a time, each with a 10 second timeout; iOS queues them the same way so both behave alike. `src/effect-ui-nitro/Bluetooth.ts` wraps it as Commands (`GetState`, `GetPermissions`, `RequestPermissions`, `Connect`, `Disconnect`, `IsConnected`, `DiscoverServices`, `Read`, `Write`, `RequestMtu`, `ReadRssi`), Subscriptions (`onState`, `scan`, `onNotification`, `onDisconnect`) and plain Effects of the same names. `NitroApp` provides `Bluetooth.layer`:
+
+```ts
+ClickedDevice: ($, { id }) =>
+  $.run(Bluetooth.Connect.make({ deviceId: id, timeoutMs: 10_000 }).pipe(Command.match({
+    onSuccess: (device) => Message.Connected({ device }),
+    onFailure: (error) => Message.Failed({ reason: `${error._tag}: ${error.reason}` })
+  }))),
+ClickedBattery: ($) =>
+  $.run(Bluetooth.Read.make({ deviceId: $.model.deviceId, serviceUUID: "180f", characteristicUUID: "2a19" }).pipe(Command.match({
+    onSuccess: (bytes) => Message.ReadBattery({ percent: bytes[0] ?? 0 }),
+    onFailure: (error) => Message.Failed({ reason: error.reason })
+  }))),
+
+subscriptions: ({ model }) => [
+  Bluetooth.onState((state) => Message.ChangedState({ state })),
+  model.isScanning && Bluetooth.scan({
+    serviceUUIDs: ["180d"],
+    onDevice: (device) => Message.Found({ device }),
+    onError: (error) => Message.ScanFailed({ reason: error.reason })
+  })
+]
+```
+
+The adapter state is ble-plx's six: `unknown`, `unsupported`, `unauthorized`, `poweredOff`, `poweredOn`, `resetting`. The permission is the shared `PermissionResponse`: `CBManager.authorization` on iOS; `BLUETOOTH_SCAN` and `BLUETOOTH_CONNECT` on Android 12 and later, `ACCESS_FINE_LOCATION` before that (`BLUETOOTH` and `BLUETOOTH_ADMIN` are granted at install), requested the way the Permissions module does. A scanned device has its id, name, RSSI, advertised service UUIDs, and manufacturer data as bytes; a scan stops when its Subscription does, and a new filter restarts it. Values are `Uint8Array`s (Nitro `ArrayBuffer`s natively), with `toHex`/`fromHex`, `toBase64`/`fromBase64` and `toUtf8`/`fromUtf8`. UUIDs go in short (`"2a19"`) or full and come out full and lowercase on both platforms. `onNotification` turns on notifications, or indications when that's all the characteristic has, and turns them off when it ends. Failures are typed: `BluetoothUnauthorized`, `BluetoothPoweredOff`, `BluetoothUnsupported`, `BluetoothDeviceNotFound`, `BluetoothConnectionFailed`, `BluetoothDisconnected`, `BluetoothTimeout`, `BluetoothCharacteristicNotFound`, and `BluetoothOperationFailed` with the platform's `status` (an ATT error, a `CBError` code, or a GATT status such as Android's 133).
+
+Device ids differ: a `UUID` the iOS device made up for that peripheral, a MAC address on Android. iOS negotiates the MTU itself, so `RequestMtu` only reports it there; Android asks for it. iOS reports `unknown` for the state until the permission's been asked for, rather than prompting. The iOS simulator has no Bluetooth: it reports `unsupported` and every operation fails with `BluetoothUnsupported`. Classic Bluetooth, the peripheral role, bonding, background scanning and state restoration aren't ported. The usage string is `NSBluetoothAlwaysUsageDescription` in `ios/NitroUI/Info.plist`; the manifest has the Android permissions, with `BLUETOOTH_SCAN` marked `neverForLocation`. `src/demos/Bluetooth.ts` shows the state, the permission, scanning with filters, connecting, services, reading Device Name, Battery Level and Manufacturer Name, Battery Level notifications, RSSI, MTU, and three typed failures.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
