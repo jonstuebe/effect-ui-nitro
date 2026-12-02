@@ -201,6 +201,34 @@ view: (h, { page }) => page.assets.map((asset) =>
 
 Assets come newest first, paged by an offset cursor (pass `endCursor` as `after`); iOS sorts by creation date, Android by date added. Nothing prompts by itself: request access first, or a call fails with `MediaLibraryPermissionDenied`. `SaveToLibrary` needs only write access (iOS's add-only access; nothing on Android 10 and later), so it doesn't return the asset; `CreateAsset` does, and needs full or limited access on iOS. With iOS's limited access or Android 14's selected photos, listing returns only the chosen items plus what the app saved. Albums differ most: on iOS they're the person's own albums and adding an asset adds a reference; on Android an album is a folder of media (a MediaStore bucket), so `CreateAlbum` needs a first asset and fails without one, and adding an asset copies its file into the folder (moving another app's file would need a consent dialog). Deleting assets, moving between albums, smart albums, location/EXIF, change listeners, sort options and audio aren't ported. `src/demos/MediaLibrary.ts` saves a bundled sample photo or video (an empty simulator works), lists with thumbnails, pages, makes an album, and shows typed failures.
 
+## Audio
+
+nitro-ui has no audio API, so `Modules/Audio` is an app-local Nitro module modelled on `expo-audio`: `AVPlayer`, `AVAudioRecorder` and `AVAudioSession` on iOS, Media3 ExoPlayer (declared in the module's `android/build.gradle`), `MediaRecorder` and audio focus on Android. `src/effect-ui-nitro/Audio.ts` wraps each action as a `Command.Service`, and player and recorder status as Subscriptions. `NitroApp` provides `Audio.layer`. Players are addressed by an id the app picks, so several play at once:
+
+```ts
+ClickedLoad: ($) =>
+  $.run(Audio.Load.make({ id: "song", uri: "https://example.com/song.mp3" }).pipe(Command.match({
+    onSuccess: (status) => Message.Loaded({ duration: status.duration }),
+    onFailure: ({ reason }) => Message.LoadFailed({ reason })
+  }))),
+ClickedPlay: ($) =>
+  $.run(Audio.Play.make({ id: "song" }).pipe(Command.match({
+    onSuccess: () => Message.Played(),
+    onFailure: ({ reason }) => Message.PlayFailed({ reason })
+  }))),
+
+subscriptions: () => [
+  Audio.onPlayerStatus("song", (status) => Message.GotStatus({ status })),
+  Audio.releaseOnStop(["song"])
+]
+```
+
+`Load` takes an `https://`, `http://` or existing `file://` URI and succeeds once the source is ready to play, failing with `PlayerFailed` when it can't be opened (a 404, an unknown scheme, a missing file). `Play`, `Pause`, `SeekTo`, `SetVolume` (0 to 1), `SetLoop`, `SetPlaybackRate` (0.5 to 2, pitch corrected) and `Release` control it; each fails with `PlayerFailed` for an id that isn't loaded. `onPlayerStatus` sends `PlayerStatus` (`isLoaded`, `playing`, `isBuffering`, `currentTime`, `duration`, `volume`, `loop`, `playbackRate`, `didJustFinish`, `error`, times in seconds) at each change and every `updateIntervalMs` (default 500) while playing. Players outlive the component that loaded them, so `releaseOnStop` frees them when it goes. `SetAudioMode` sets `playsInSilentMode`, `interruptionMode` (`mixWithOthers`, `duckOthers`, `doNotMix`) and `allowsRecording`; the default is to play in silent mode, mix with others, and not record.
+
+Recording: `StartRecording` (`quality` `high` or `low`, optional metering) needs the microphone permission, from `Permissions.Request.make({ kind: "microphone" })`, and fails with `MicrophoneNotGranted` without it, or `RecordingFailed` when the mode doesn't allow recording or one is running. `PauseRecording`, `ResumeRecording` and `StopRecording` follow; `StopRecording` succeeds with the `.m4a`'s `file://` URI in the cache directory and its length, ready for `Load`. `onRecorderStatus` sends `isRecording`, `isPaused`, `durationMillis`, `metering` (dBFS) and `url`. Each action is also a plain Effect (`Audio.load`, `Audio.startRecording`...).
+
+On iOS the mode picks the `AVAudioSession` category as Expo does (`playback`, `ambient` when silent mode mutes, `playAndRecord` while recording is allowed, which plays through the speaker). Android has no silent switch for media, so `playsInSilentMode` does nothing there; `doNotMix` takes audio focus (other apps pause) and `duckOthers` holds may-duck focus while a player plays. iOS's `metering` is `AVAudioRecorder`'s average power; Android's is the peak amplitude since the last status, in dBFS. Background playback, lock-screen controls, playlists, audio streams (sample buffers), recording inputs, `shouldRouteThroughEarpiece`, pitch-uncorrected rates and Expo's custom recording options aren't ported, and interruptions (a call) aren't reported. `src/demos/Audio.ts` plays an HTTPS sample, records a clip and plays it back, changes the mode, and shows the permission-denied and typed failures.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.

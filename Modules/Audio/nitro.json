@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "audio"
+  ],
+  "apple": {
+    "moduleName": "Audio"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "audio"
+    ],
+    "cxxLibName": "Audio"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
