@@ -383,6 +383,22 @@ ClickedAllowTracking: ($) =>
 
 `GetPermissions` reads the state, `RequestPermissions` asks, and `GetAdvertisingId` succeeds with the ID or `null` when there's none to give. The same actions are plain Effects (`getTrackingPermissions`, `requestTrackingPermissions`, `getAdvertisingId`, `isAvailable`), so an analytics service can check before it tracks. On iOS the prompt shows once, while the state is undetermined, and waits for the app to be active, as iOS only prompts then; `restricted` (parental controls, or "Allow Apps to Request to Track" off) is `denied` with `canAskAgain: false`, and the IDFA is all zeros, so `null`, until tracking is granted. `NSUserTrackingUsageDescription` is in `ios/NitroUI/Info.plist`; without it the request fails rather than crash the app. Android has no prompt: as in Expo, tracking is `granted`, but here an ad-personalization opt-out (or a deleted advertising ID on Android 12+) reads as `denied` with `canAskAgain: false`. The manifest declares `com.google.android.gms.permission.AD_ID`, without which Android 13+ hands out zeros. On a device without Google Play services, tracking reads as `granted` and `GetAdvertisingId` fails with `TrackingFailed`. `src/demos/TrackingTransparency.ts` shows the status, the request (allowed and denied), the advertising ID and a second request failing while one is open.
 
+## Status bar
+
+nitro-ui has no status bar API, so `Modules/StatusBar` is an app-local Nitro module modelled on `expo-status-bar`: view-controller-based `preferredStatusBarStyle`/`prefersStatusBarHidden` on iOS, `WindowInsetsControllerCompat` (`isAppearanceLightStatusBars`, hiding `statusBars()`) on Android. `src/effect-ui-nitro/StatusBar.ts` makes it part of the view, as Expo's `<StatusBar />` component: a screen mounts a `StatusBar(h)` element built from its Model, and the status bar follows it while it's mounted:
+
+```ts
+view: (h, model) =>
+  h.view.children(
+    StatusBar.StatusBar(h).style("light").hidden(model.fullScreen).animation("fade"),
+    ...
+  )
+```
+
+`style` is `auto` (the default: dark content in light mode, light content in dark mode, following the host's color scheme live), `light` or `dark`; `animation` (`none`, the default, `fade` or `slide`) is how it shows and hides. Several elements can be mounted at once: each field comes from the most recently mounted element that sets it, so a pushed screen's element wins and the one below is restored when it pops; with none mounted, the platform's default returns. Tabs keep every tab mounted, so there the last-mounted tab's element wins whichever tab shows. `SetStyle` and `SetHidden` are Commands (and `setStyle`/`setHidden` plain Effects) for the imperative case, as Expo's `setStatusBarStyle`/`setStatusBarHidden`: they apply at once, then sit under the elements from the next element change on, as React Native's do. `NitroApp` provides `StatusBar.layer`.
+
+The appearance is app-wide: the app has one window. On iOS, `UIViewControllerBasedStatusBarAppearance` is YES in `ios/NitroUI/Info.plist`; the iOS 27 SDK turns the old app-level `UIApplication.setStatusBarStyle` into a no-op. UIKit asks the window's root controller, or a full-screen modal, for the style; those are nitro-ui's, so the module hooks the status bar getters of `UIViewController` and the UIKit containers to answer the app's appearance while one is set, and UIKit's own otherwise. A page sheet doesn't take over the status bar: at half height the app's appearance shows, and at full height UIKit shows light content over the dimmed screen behind. On Android, NitroActivity is edge-to-edge (`enableEdgeToEdge()`), so the bar is always transparent and the style is only the icons' color; hiding it removes its inset, which the safe area follows, and a swipe from the top shows it for a moment. A sheet is a dialog with its own window, which gets the same appearance; a Material sheet dragged under the status bar may pick the icon color for its own background. Android always uses its own show/hide animation. A dark mode change or rotation recreates the Activity, and the appearance is applied again to the new one. `src/demos/StatusBar.ts` switches the style, hides and shows with each animation, mounts a second element over the screen's, and runs both Commands; going back to the demo list restores its default.
+
 ## Not done yet
 
 The app opens on a list of every demo (`src/Demos.ts`). Stack Navigation and Tabs have their own navigators, so they open as sheets.
