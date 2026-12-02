@@ -51,8 +51,15 @@ final class VideoContainerView: UIView {
   private func attachToParentController() {
     guard let parent = hostController, controller.parent !== parent else { return }
     detachFromParentController()
+    // Standard containment order: addChild, then add the view, then didMove.
+    // Adding the view after addChild is what makes UIKit send the controller
+    // its appearance callbacks, and AVKit only builds its playback controls
+    // once it has appeared. With the view already in place before addChild,
+    // the picture showed but the controls view was never created.
+    controller.view.removeFromSuperview()
     parent.addChild(controller)
-    // The view is already in this view; only the controller containment changes.
+    controller.view.frame = bounds
+    addSubview(controller.view)
     controller.didMove(toParent: parent)
   }
 
