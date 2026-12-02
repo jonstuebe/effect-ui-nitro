@@ -5,6 +5,7 @@ import { Component, View } from "@effect/ui"
 import { Context } from "effect"
 import type { SharedStyleProps, TextProps, ViewProps } from "nitro-ui-renderer"
 import type { NitroNode } from "./NitroHost"
+import * as Image from "./elements/Image"
 
 /** nitro-ui's layout props (flex, padding, margins...). */
 export type Layout = NonNullable<ViewProps["layout"]>
@@ -106,6 +107,7 @@ export class TextElement<
 export interface Tags<Msg> {
   readonly view: View.Shorthand<ViewElement<Msg, never, Events, "view">>
   readonly text: View.Shorthand<TextElement<Msg, never, Events, "text">>
+  readonly image: Image.ImageElement<Msg, never, Image.ImageEvents, "image">
 }
 
 /** Operations a Command can run on a mounted node. */
@@ -131,7 +133,8 @@ export const name = "nitro"
 
 export const tags = {
   view: View.shorthand(new ViewElement("view")),
-  text: View.shorthand(new TextElement("text"))
+  text: View.shorthand(new TextElement("text")),
+  image: Image.image
 }
 
 export const vocabulary: View.Vocabulary<Elements> = {
