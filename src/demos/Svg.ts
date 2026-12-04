@@ -184,7 +184,10 @@ export const SvgDemo = NitroUi.component({
         ),
 
         heading("From a file"),
-        Button(h, "Write SVG file", h.isRunning(FileSystem.WriteFile) ? undefined : SvgDemoMessage.ClickedWriteFile()),
+        // Button's flex: 1 is for rows; straight in the column it has no height to grow into.
+        h.view.layout({ flexDirection: "row" }).children(
+          Button(h, "Write SVG file", h.isRunning(FileSystem.WriteFile) ? undefined : SvgDemoMessage.ClickedWriteFile())
+        ),
         h.text.typography({ fontSize: 15 }).children(model.fileResult),
         file !== undefined && track("file", Svg.image(h).source({ uri: file })).layout({ width: 160, height: 80 }),
         file !== undefined && outcome("file"),
