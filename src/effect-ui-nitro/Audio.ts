@@ -168,9 +168,17 @@ export class ToneFailed extends Schema.TaggedError<ToneFailed>()("ToneFailed", {
 export const StartRecordingError = Schema.Union([RecordingFailed, MicrophoneNotGranted])
 export type StartRecordingError = typeof StartRecordingError.Type
 
+/**
+ * The error's first line. iOS's errors are whole `NSError` descriptions
+ * (`Error Domain=NSURLErrorDomain Code=-1004 "Could not connect to the
+ * server." UserInfo={...}`), so keep the domain, code and description and drop
+ * the `UserInfo` dump.
+ */
 const reasonOf = (error: unknown): string => {
-  const message = error instanceof Error ? error.message : String(error)
-  return message.split("\n")[0]!
+  const message = (error instanceof Error ? error.message : String(error)).split("\n")[0]!
+  const userInfo = message.indexOf(" UserInfo=")
+  const trimmed = userInfo === -1 ? message : message.slice(0, userInfo)
+  return trimmed.length > 200 ? `${trimmed.slice(0, 199)}…` : trimmed
 }
 
 // The shared context
