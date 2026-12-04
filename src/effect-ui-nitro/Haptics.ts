@@ -1,6 +1,6 @@
 // Haptic feedback as Effect UI Commands. nitro-ui 0.3.0 has no haptics API,
-// so the native side is the app-local module in Modules/Haptics, modelled on
-// expo-haptics.
+// so the native side is the `nitro-ui-haptics` package, whose API matches
+// ours one to one (every style and type passes straight through).
 //
 // Each kind of feedback is a `Command.Service` that can't fail: components
 // issue `Haptics.Impact.make({ style: "light" })`, usually piped through
@@ -9,7 +9,7 @@
 // plain Effects too (`impact`, `notification`, `selection`), for use inside
 // other Effects.
 import { Command } from "@effect/ui"
-import { Haptics as NativeHaptics } from "app-haptics"
+import { Haptics as NativeHaptics } from "nitro-ui-haptics"
 import { Effect, Layer, Schema } from "effect"
 
 /** The mass of the objects in the collision an impact simulates. */
@@ -20,23 +20,20 @@ export type ImpactFeedbackStyle = typeof ImpactFeedbackStyle.Type
 export const NotificationFeedbackType = Schema.Literals(["success", "warning", "error"])
 export type NotificationFeedbackType = typeof NotificationFeedbackType.Type
 
-let native: NativeHaptics | undefined
-const getNative = () => (native ??= new NativeHaptics())
-
 // Haptics are a nicety: a native error is logged, never a failure that
 // would stop the component that asked for a tap.
-const send = (kind: string, run: (haptics: NativeHaptics) => void): Effect.Effect<void> =>
-  Effect.try(() => run(getNative())).pipe(
+const send = (kind: string, run: () => void): Effect.Effect<void> =>
+  Effect.try(run).pipe(
     Effect.catch((error) => Effect.logWarning(`Haptics: couldn't send ${kind}`, error))
   )
 
 /** A collision between UI elements, of the given mass. */
-export const impact = (style: ImpactFeedbackStyle = "medium") => send(`impact ${style}`, (h) => h.impact(style))
+export const impact = (style: ImpactFeedbackStyle = "medium") => send(`impact ${style}`, () => NativeHaptics.impact(style))
 /** A task finished with the given outcome. */
 export const notification = (type: NotificationFeedbackType = "success") =>
-  send(`notification ${type}`, (h) => h.notification(type))
+  send(`notification ${type}`, () => NativeHaptics.notification(type))
 /** The selection changed, as when a picker moves to the next value. */
-export const selection = send("selection", (h) => h.selection())
+export const selection = send("selection", () => NativeHaptics.selection())
 
 /** Sends an impact: `medium` unless `style` says otherwise. */
 export class Impact extends Command.Service<Impact>()("effect-ui-nitro/Haptics/Impact", {
@@ -64,5 +61,5 @@ export class Selection extends Command.Service<Selection>()("effect-ui-nitro/Hap
 /** Every haptics Command. */
 export type Services = Impact | Notification | Selection
 
-/** The live haptics Commands, on the native module. */
+/** The live haptics Commands, on `nitro-ui-haptics`. */
 export const layer = Layer.mergeAll(Impact.layer, Notification.layer, Selection.layer)

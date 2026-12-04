@@ -8,7 +8,6 @@
     "app-camera": "workspace:*",
     "app-clipboard": "workspace:*",
     "app-filesystem": "workspace:*",
-    "app-haptics": "workspace:*",
     "app-imagepicker": "workspace:*",
     "app-keepawake": "workspace:*",
     "app-location": "workspace:*",
@@ -36,6 +35,7 @@
     "nitro-ui-cli": "0.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-glass": "0.3.0",
+    "nitro-ui-haptics": "0.1.1",
     "nitro-ui-navigation": "0.3.0",
     "nitro-ui-renderer": "0.3.0",
     "react": "19.3.0"

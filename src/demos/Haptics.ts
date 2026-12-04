@@ -1,6 +1,6 @@
 // Haptic feedback as Commands: each tap issues one, and once it's sent the
 // demo says which, as text. Simulators and most emulators don't vibrate, so
-// that line is how to check a tap there. The native side is Modules/Haptics.
+// that line is how to check a tap there. The native side is nitro-ui-haptics.
 import { Command, UiSchema } from "@effect/ui"
 import { Schema } from "effect"
 import * as Color from "../effect-ui-nitro/Color"
@@ -48,7 +48,7 @@ export const HapticsDemo = NitroUi.component({
     h.scrollView.layout({ flex: 1 }).style({ background: Color.system.groupedBackground }).children(
       h.view.layout({ padding: 20, gap: 10 }).children(
         h.text.typography({ fontSize: 15, color: Color.system.secondaryLabel }).children(
-          "UIKit's feedback generators on iOS, Vibrator waveforms on Android. Haptics can't fail: a device without them does nothing."
+          "UIKit's feedback generators on iOS, the system's touch feedback on Android. Haptics can't fail: a device without them does nothing."
         ),
         h.text.typography({ fontSize: 17 }).children(sent === 0 ? "Nothing sent yet." : `Sent ${last} (#${sent})`),
         Section(h, "IMPACT"),
