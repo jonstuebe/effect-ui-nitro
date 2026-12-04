@@ -154,6 +154,8 @@ export const SheetsDemo = NitroUi.component({
         stack: (stack) => Stack.push(stack, route),
         detent: () => detent,
         detentLog: () => [`opened at ${detent}`],
+        // Each "can't be closed" sheet opens blocked, whatever the last one was set to.
+        locked: () => true,
         dismissAttempts: () => 0
       })
     },
