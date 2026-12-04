@@ -2,6 +2,7 @@ package com.margelo.nitro.app.mailcomposer
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -17,9 +18,12 @@ import java.io.File
 
 /**
  * A mail app, after expo-mail-composer: `ACTION_SENDTO` with a `mailto:` URI
- * for plain mail, or `ACTION_SEND`/`ACTION_SEND_MULTIPLE` with a `mailto:`
- * selector for attachments, which `SENDTO` can't carry. The selector keeps
- * the picker to mail apps. Calls arrive on the main Looper.
+ * for plain mail, or `ACTION_SEND`/`ACTION_SEND_MULTIPLE` for attachments,
+ * which `SENDTO` can't carry. Expo keeps that to mail apps with a `mailto:`
+ * selector, but Android then also matches the SEND intent against the
+ * selected (SENDTO) activity's filters, which mail apps' don't pass, so it
+ * never resolves. Instead the SEND intent goes to the apps that handle both
+ * `mailto:` and SEND. Calls arrive on the main Looper.
  *
  * Mail apps don't report whether anything was sent, so the promise resolves
  * `undetermined` when the app's Activity resumes after the mail app closes.
@@ -46,34 +50,23 @@ class HybridMailComposer : HybridMailComposerSpec() {
       return Promise.rejected(IllegalStateException("[NotAvailable] No app on this device sends mail."))
     }
 
-    val intent = when (attachments.size) {
-      0 -> mailto()
-      1 -> Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, attachments[0].uri)
-      else -> Intent(Intent.ACTION_SEND_MULTIPLE)
-        .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(attachments.map { it.uri }))
-    }.apply {
-      if (attachments.isNotEmpty()) {
+    val intent = if (attachments.isEmpty()) {
+      mailto().withMessage(options)
+    } else {
+      val send = when (attachments.size) {
+        1 -> Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, attachments[0].uri)
+        else -> Intent(Intent.ACTION_SEND_MULTIPLE)
+          .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(attachments.map { it.uri }))
+      }.apply {
         type = attachments.map { it.mimeType }.distinct().singleOrNull() ?: "*/*"
-        selector = mailto()
         // The grant travels with the ClipData; EXTRA_STREAM alone isn't enough for ACTION_SEND_MULTIPLE.
         clipData = ClipData.newRawUri(null, attachments[0].uri).also { clip ->
           attachments.drop(1).forEach { clip.addItem(ClipData.Item(it.uri)) }
         }
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-      }
-      options.recipients?.let { putExtra(Intent.EXTRA_EMAIL, it) }
-      options.ccRecipients?.let { putExtra(Intent.EXTRA_CC, it) }
-      options.bccRecipients?.let { putExtra(Intent.EXTRA_BCC, it) }
-      options.subject?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
-      options.body?.let { body ->
-        if (options.isHtml == true) {
-          // Styled text for apps that read EXTRA_TEXT, the markup for those that read EXTRA_HTML_TEXT.
-          putExtra(Intent.EXTRA_TEXT, Html.fromHtml(body, Html.FROM_HTML_MODE_COMPACT))
-          putExtra(Intent.EXTRA_HTML_TEXT, body)
-        } else {
-          putExtra(Intent.EXTRA_TEXT, body)
-        }
-      }
+      }.withMessage(options)
+      toMailApps(activity, send)
+        ?: return Promise.rejected(IllegalStateException("[NotAvailable] No mail app on this device takes attachments."))
     }
 
     val promise = Promise<MailResult>()
@@ -134,6 +127,40 @@ class HybridMailComposer : HybridMailComposerSpec() {
     val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())
       ?: "application/octet-stream"
     return Attachment(contentUri, mimeType)
+  }
+
+  private fun Intent.withMessage(options: MailOptions): Intent = apply {
+    options.recipients?.let { putExtra(Intent.EXTRA_EMAIL, it) }
+    options.ccRecipients?.let { putExtra(Intent.EXTRA_CC, it) }
+    options.bccRecipients?.let { putExtra(Intent.EXTRA_BCC, it) }
+    options.subject?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
+    options.body?.let { body ->
+      if (options.isHtml == true) {
+        // Styled text for apps that read EXTRA_TEXT, the markup for those that read EXTRA_HTML_TEXT.
+        putExtra(Intent.EXTRA_TEXT, Html.fromHtml(body, Html.FROM_HTML_MODE_COMPACT))
+        putExtra(Intent.EXTRA_HTML_TEXT, body)
+      } else {
+        putExtra(Intent.EXTRA_TEXT, body)
+      }
+    }
+  }
+
+  /**
+   * [send] limited to mail apps: the SEND handlers whose package also
+   * handles `mailto:`. One app gets it directly; several get a chooser with
+   * every other SEND handler (messengers, Drive, ...) left out. Null when no
+   * mail app takes it.
+   */
+  private fun toMailApps(context: Context, send: Intent): Intent? {
+    val packageManager = context.packageManager
+    val mailPackages = packageManager.queryIntentActivities(mailto(), 0).map { it.activityInfo.packageName }.toSet()
+    val handlers = packageManager.queryIntentActivities(send, 0).map { it.activityInfo }
+    val mail = handlers.filter { it.packageName in mailPackages }
+    if (mail.isEmpty()) return null
+    if (mail.size == 1) return send.setComponent(ComponentName(mail[0].packageName, mail[0].name))
+    val others = handlers.filter { it.packageName !in mailPackages }.map { ComponentName(it.packageName, it.name) }
+    // createChooser carries the ClipData and read grant over to the chosen app.
+    return Intent.createChooser(send, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, others.toTypedArray())
   }
 
   private fun mailto() = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
