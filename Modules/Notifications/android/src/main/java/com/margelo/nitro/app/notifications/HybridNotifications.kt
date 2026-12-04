@@ -24,7 +24,7 @@ class HybridNotifications : HybridNotificationsSpec(), ActivityAttachment {
   // Read lazily: AndroidHost.context throws until the Activity attaches.
   private val context: Context get() = AndroidHost.context.applicationContext
   private var attached: FragmentActivity? = null
-  private val onNewIntent = Consumer<Intent> { intent -> NotificationScheduler.response(intent)?.let(NotificationEvents::emitResponse) }
+  private val onNewIntent = Consumer<Intent> { intent -> NotificationScheduler.tapped(context, intent)?.let(NotificationEvents::emitResponse) }
 
   init {
     // JavaScript makes one of these per runtime; listeners from a previous one are stale.
@@ -43,7 +43,7 @@ class HybridNotifications : HybridNotificationsSpec(), ActivityAttachment {
     attached = activity
     activity.addOnNewIntentListener(onNewIntent)
     // The tap that launched the app. Clear the action so it's reported once.
-    NotificationScheduler.response(activity.intent)?.let {
+    NotificationScheduler.tapped(activity.applicationContext, activity.intent)?.let {
       activity.intent.action = Intent.ACTION_MAIN
       NotificationEvents.emitResponse(it)
     }

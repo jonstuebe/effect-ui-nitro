@@ -2,6 +2,8 @@ package com.margelo.nitro.app.notifications
 
 import android.annotation.SuppressLint
 import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -28,9 +30,17 @@ internal object NotificationScheduler {
   const val DEFAULT_CHANNEL = "default"
   const val ACTION_FIRE = "app.notifications.FIRE"
   const val ACTION_RESPONSE = "app.notifications.RESPONSE"
+  const val ACTION_DISMISSED = "app.notifications.DISMISSED"
   const val EXTRA_IDENTIFIER = "app.notifications.identifier"
   const val EXTRA_CONTENT = "app.notifications.content"
   const val EXTRA_DATE = "app.notifications.date"
+
+  // Our own group and summary: without them Android bundles two or more
+  // notifications under an autogroup summary that opens the plain launch
+  // intent, so a tap on the bundle lost the notification.
+  private const val GROUP = "app.notifications"
+  private const val SUMMARY_TAG = "app.notifications.summary"
+  private const val SUMMARY_ID = 1
 
   fun schedule(context: Context, request: NotificationRequest): String {
     val identifier = request.identifier ?: UUID.randomUUID().toString()
@@ -127,15 +137,62 @@ internal object NotificationScheduler {
         .setWhen(date)
         .setSilent(!content.sound || (foreground && !presentation.sound))
         .setContentIntent(responseIntent(context, identifier, content, date))
+        .setDeleteIntent(dismissIntent(context, identifier))
+        .setGroup(GROUP)
       content.badge?.let { builder.setNumber(it.toInt()) }
       content.body?.let { builder.setStyle(NotificationCompat.BigTextStyle().bigText(it)) }
       val manager = NotificationManagerCompat.from(context)
       // Without the permission Android drops it; the app still hears it arrive.
-      if (manager.areNotificationsEnabled()) manager.notify(identifier, 0, builder.build())
+      if (manager.areNotificationsEnabled()) {
+        manager.notify(identifier, 0, builder.build())
+        refreshSummary(context)
+      }
     }
     // Only while the app is on screen, as iOS's willPresent: in the background
     // the process may be alive, but the notification only reaches the shade.
     if (foreground) NotificationEvents.emitReceived(DeliveredNotification(identifier, content, date.toDouble()))
+  }
+
+  /**
+   * Posts the group's summary for the notifications still showing, or
+   * removes it when none are. Its tap is the newest one's tap, so it opens
+   * the app reporting that notification. [excluding] is one just tapped or
+   * dismissed, which may not have left the shade yet.
+   */
+  @SuppressLint("MissingPermission")
+  fun refreshSummary(context: Context, excluding: String? = null) {
+    val manager = NotificationManagerCompat.from(context)
+    val children = context.getSystemService(NotificationManager::class.java).activeNotifications
+      .filter {
+        it.notification.group == GROUP && it.tag != excluding &&
+          it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0
+      }
+      .sortedByDescending { it.postTime }
+    val latest = children.firstOrNull()
+    if (latest == null) {
+      manager.cancel(SUMMARY_TAG, SUMMARY_ID)
+      return
+    }
+    if (!manager.areNotificationsEnabled()) return
+    val extras = latest.notification.extras
+    val lines = NotificationCompat.InboxStyle()
+    for (child in children) child.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.let(lines::addLine)
+    val summary = NotificationCompat.Builder(context, latest.notification.channelId ?: DEFAULT_CHANNEL)
+      .setSmallIcon(NotificationIcon.resolve(context))
+      .setContentTitle(extras.getCharSequence(Notification.EXTRA_TITLE))
+      .setContentText(extras.getCharSequence(Notification.EXTRA_TEXT))
+      .setStyle(lines)
+      .setNumber(children.size)
+      .setWhen(latest.notification.`when`)
+      .setGroup(GROUP)
+      .setGroupSummary(true)
+      // The children alert; updating the summary stays quiet.
+      .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+      .setOnlyAlertOnce(true)
+      .setAutoCancel(true)
+      .setContentIntent(latest.notification.contentIntent)
+      .build()
+    manager.notify(SUMMARY_TAG, SUMMARY_ID, summary)
   }
 
   private fun isForeground(): Boolean = try {
@@ -184,6 +241,21 @@ internal object NotificationScheduler {
       .putExtra(EXTRA_DATE, date.toDouble())
     return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   }
+
+  // Tells the receiver a notification was swiped away, to update the summary.
+  private fun dismissIntent(context: Context, identifier: String): PendingIntent =
+    PendingIntent.getBroadcast(
+      context,
+      0,
+      Intent(context, NotificationReceiver::class.java)
+        .setAction(ACTION_DISMISSED)
+        .setData(Uri.fromParts("app-notification", identifier, null)),
+      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+
+  /** [response], and updates the summary now that the tapped one is gone. */
+  fun tapped(context: Context, intent: Intent?): NotificationResponse? =
+    response(intent)?.also { refreshSummary(context, it.notification.identifier) }
 
   /** The tap's intent as a response, or null for any other intent. */
   fun response(intent: Intent?): NotificationResponse? {

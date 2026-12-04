@@ -7,7 +7,7 @@ import android.util.Log
 
 /**
  * Declared in the app's AndroidManifest.xml. Receives this module's alarms,
- * and the boot and app-update broadcasts that clear every alarm.
+ * swiped-away notifications, and the boot and app-update broadcasts that clear every alarm.
  */
 class NotificationReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
@@ -16,6 +16,8 @@ class NotificationReceiver : BroadcastReceiver() {
       when (intent.action) {
         NotificationScheduler.ACTION_FIRE ->
           intent.data?.schemeSpecificPart?.let { NotificationScheduler.fire(context, it) }
+        NotificationScheduler.ACTION_DISMISSED ->
+          NotificationScheduler.refreshSummary(context, intent.data?.schemeSpecificPart)
         Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED ->
           NotificationScheduler.rearmAll(context)
       }
