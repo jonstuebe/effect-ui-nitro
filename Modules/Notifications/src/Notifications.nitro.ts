@@ -39,8 +39,8 @@ export declare class Notifications extends HybridObject {
   /** What a notification does when it arrives while the app is in the foreground. */
   setForegroundPresentation(presentation: ForegroundPresentation): void
   /**
-   * Calls `listener` for each notification delivered while the app runs:
-   * in the foreground on iOS, with the process alive on Android.
+   * Calls `listener` for each notification delivered while the app is in
+   * the foreground, on both platforms.
    */
   addReceivedListener(listener: (notification: DeliveredNotification) => void): ListenerSubscription
   /** Calls `listener` each time the person taps one of this app's notifications. */

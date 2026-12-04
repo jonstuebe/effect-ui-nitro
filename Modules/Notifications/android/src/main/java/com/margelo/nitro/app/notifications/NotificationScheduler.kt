@@ -133,7 +133,9 @@ internal object NotificationScheduler {
       // Without the permission Android drops it; the app still hears it arrive.
       if (manager.areNotificationsEnabled()) manager.notify(identifier, 0, builder.build())
     }
-    NotificationEvents.emitReceived(DeliveredNotification(identifier, content, date.toDouble()))
+    // Only while the app is on screen, as iOS's willPresent: in the background
+    // the process may be alive, but the notification only reaches the shade.
+    if (foreground) NotificationEvents.emitReceived(DeliveredNotification(identifier, content, date.toDouble()))
   }
 
   private fun isForeground(): Boolean = try {

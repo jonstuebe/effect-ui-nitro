@@ -381,8 +381,8 @@ export const layer = Layer.mergeAll(
 
 /**
  * Sends `handler(notification)` for each notification delivered while the
- * app runs: only in the foreground on iOS (in the background the system
- * shows it and the app isn't told), while the process is alive on Android.
+ * app is in the foreground. In the background the system shows it and the
+ * app isn't told, on both platforms.
  *
  * ```ts
  * subscriptions: () => [Notifications.onReceived((notification) => Message.Received({ notification }))]
