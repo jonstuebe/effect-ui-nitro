@@ -1,14 +1,14 @@
-// Audio playback and recording: a public HTTPS sample and the demo's own
-// recording, each in its own player, played at once if you like. The audio
-// mode, every player action, the recorder and each failure show as text.
-// Microphone permission goes through the Permissions Commands. The native
-// side is Modules/Audio.
+// Audio playback, recording and synthesis on nitro-audio-api: a public HTTPS
+// sample and the demo's own recording, each in its own player, played at once
+// if you like, plus an oscillator tone. The audio mode, every player action,
+// the recorder and each failure show as text. The microphone permission goes
+// through nitro-audio-api's AudioManager.
 import { Command, UiSchema } from "@effect/ui"
 import { Schema } from "effect"
 import * as Audio from "../effect-ui-nitro/Audio"
 import * as Color from "../effect-ui-nitro/Color"
 import * as NitroUi from "../effect-ui-nitro/NitroUi"
-import * as Permissions from "../effect-ui-nitro/Permissions"
+import type { PermissionResponse } from "../effect-ui-nitro/Permission"
 
 const sampleUri = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
 const missingUri = "https://example.com/missing.mp3"
@@ -38,7 +38,10 @@ const AudioDemoMessage = UiSchema.TaggedEnum({
   ClickedRelease: { id: PlayerId },
   GotPlayerResult: { id: PlayerId, result: Schema.String },
   GotStatus: { status: Audio.PlayerStatus },
+  ClickedCheckMicrophone: {},
   ClickedRequestMicrophone: {},
+  ClickedTone: { frequency: Schema.Number, type: Audio.OscillatorType },
+  GotTone: { text: Schema.String },
   GotPermission: { text: Schema.String },
   ClickedStartRecording: {},
   ClickedPauseRecording: {},
@@ -142,6 +145,7 @@ export const AudioDemo = NitroUi.component({
     permission: Schema.String,
     recorder: Audio.RecorderStatus,
     recorderResult: Schema.String,
+    tone: Schema.String,
     failure: Schema.String
   }),
   message: AudioDemoMessage
@@ -157,6 +161,7 @@ export const AudioDemo = NitroUi.component({
     permission: "Not checked yet.",
     recorder: { isRecording: false, isPaused: false, durationMillis: 0 },
     recorderResult: "",
+    tone: "",
     failure: ""
   }),
   update: {
@@ -213,12 +218,14 @@ export const AudioDemo = NitroUi.component({
       return $.evolve({ [id]: { ...player, status, finishes: player.finishes + (status.didJustFinish ? 1 : 0) } })
     },
 
-    ClickedRequestMicrophone: ($) =>
-      $.run(Permissions.Request.make({ kind: "microphone" }).pipe(Command.match({
-        onSuccess: ({ canAskAgain, status }) =>
-          AudioDemoMessage.GotPermission({ text: `Microphone: ${status}, can ask again: ${canAskAgain ? "yes" : "no"}` }),
-        onFailure: ({ reason }) => AudioDemoMessage.GotPermission({ text: `PermissionFailed: ${reason}` })
+    ClickedCheckMicrophone: ($) => $.run(permission(Audio.GetMicrophonePermission.make())),
+    ClickedRequestMicrophone: ($) => $.run(permission(Audio.RequestMicrophonePermission.make())),
+    ClickedTone: ($, { frequency, type }) =>
+      $.run(Audio.PlayTone.make({ frequency, durationMs: 600, type }).pipe(Command.match({
+        onSuccess: () => AudioDemoMessage.GotTone({ text: `Played ${frequency} Hz ${type}.` }),
+        onFailure: ({ reason }) => AudioDemoMessage.GotTone({ text: `ToneFailed: ${reason}` })
       }))),
+    GotTone: ($, { text }) => $.evolve({ tone: text }),
     GotPermission: ($, { text }) => $.evolve({ permission: text }),
     ClickedStartRecording: ($) =>
       $.evolve({ recorderResult: "Starting…" }).run(
@@ -294,7 +301,7 @@ export const AudioDemo = NitroUi.component({
     return h.scrollView.layout({ flex: 1 }).style({ background: Color.system.groupedBackground }).children(
       h.view.layout({ padding: 20, gap: 10 }).children(
         h.text.typography({ fontSize: 15, color: Color.system.secondaryLabel }).children(
-          "AVPlayer and AVAudioRecorder on iOS, ExoPlayer and MediaRecorder on Android. Both players can play at once."
+          "nitro-audio-api: an AudioContext decodes each source and plays it through a buffer source and gain node; AudioRecorder records. Both players can play at once."
         ),
         Section(h, "AUDIO MODE"),
         Line(h, model.modeResult),
@@ -309,7 +316,11 @@ export const AudioDemo = NitroUi.component({
         Line(h, model.permission),
         Line(h, describeRecorder(model.recorder)),
         ...(model.recorderResult === "" ? [] : [Line(h, model.recorderResult)]),
-        Row(h, Button(h, "Request microphone", AudioDemoMessage.ClickedRequestMicrophone())),
+        Row(
+          h,
+          Button(h, "Check microphone", AudioDemoMessage.ClickedCheckMicrophone()),
+          Button(h, "Request microphone", AudioDemoMessage.ClickedRequestMicrophone())
+        ),
         Row(
           h,
           Button(h, "Record", AudioDemoMessage.ClickedStartRecording()),
@@ -318,6 +329,14 @@ export const AudioDemo = NitroUi.component({
           Button(h, "Stop", AudioDemoMessage.ClickedStopRecording())
         ),
         ...playerControls("recording", "RECORDING PLAYER"),
+        Section(h, "WEB AUDIO: OSCILLATOR"),
+        ...(model.tone === "" ? [] : [Line(h, model.tone)]),
+        Row(
+          h,
+          Button(h, "A4 sine", AudioDemoMessage.ClickedTone({ frequency: 440, type: "sine" })),
+          Button(h, "C5 square", AudioDemoMessage.ClickedTone({ frequency: 523.25, type: "square" })),
+          Button(h, "E5 saw", AudioDemoMessage.ClickedTone({ frequency: 659.25, type: "sawtooth" }))
+        ),
         Section(h, "FAILURES"),
         ...(model.failure === "" ? [] : [Line(h, model.failure)]),
         Row(h, Button(h, "Load a missing URL (fails)", AudioDemoMessage.ClickedLoadMissing())),
@@ -339,4 +358,11 @@ const setMode = (mode: Required<Audio.AudioMode>) =>
   }).pipe(Command.match({
     onSuccess: () => AudioDemoMessage.SetMode({ text: `Mode set: ${describeMode(mode)}.` }),
     onFailure: ({ reason }) => AudioDemoMessage.SetMode({ text: `AudioModeFailed: ${reason}` })
+  }))
+
+const permission = <R>(command: Command.Unmatched<PermissionResponse, Audio.MicrophonePermissionFailed, R, "Effect">) =>
+  command.pipe(Command.match({
+    onSuccess: ({ canAskAgain, status }) =>
+      AudioDemoMessage.GotPermission({ text: `Microphone: ${status}, can ask again: ${canAskAgain ? "yes" : "no"}` }),
+    onFailure: ({ reason }) => AudioDemoMessage.GotPermission({ text: `MicrophonePermissionFailed: ${reason}` })
   }))

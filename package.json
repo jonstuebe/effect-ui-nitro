@@ -2,7 +2,6 @@
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@main",
     "app-applifecycle": "workspace:*",
-    "app-audio": "workspace:*",
     "app-biometrics": "workspace:*",
     "app-bluetooth": "workspace:*",
     "app-calendar": "workspace:*",
@@ -30,6 +29,7 @@
     "app-trackingtransparency": "workspace:*",
     "app-video": "workspace:*",
     "effect": "^4.1.4",
+    "nitro-audio-api": "^1.0.0-alpha",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "nitro-keychain": "0.1.0",
     "nitro-sqlite": "11.0.0-alpha.1",
