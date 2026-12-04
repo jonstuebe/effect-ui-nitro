@@ -2,10 +2,12 @@ package com.margelo.nitro.app.screenorientation
 
 import android.content.Context
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Display
 import android.view.Surface
 import android.view.View
@@ -40,6 +42,11 @@ class HybridScreenOrientation : HybridScreenOrientationSpec(), ActivityAttachmen
   // turns the screen (a recreated Activity) and a 180° turn are both read again then.
   private var laidOut = WeakReference<View>(null)
   private val layoutListener = ViewTreeObserver.OnGlobalLayoutListener { report() }
+
+  // After a lock or a recreated Activity, the display's rotation can trail the Activity's
+  // configuration with no later callback, so it's read again until the two agree.
+  private var settleDeadline = 0L
+  private val settleCheck = Runnable { checkSettled() }
 
   private val displayListener = object : DisplayManager.DisplayListener {
     override fun onDisplayAdded(displayId: Int) {}
@@ -81,6 +88,7 @@ class HybridScreenOrientation : HybridScreenOrientationSpec(), ActivityAttachmen
     // Turns the screen to an allowed orientation when the current one isn't; it recreates the Activity.
     activity.requestedOrientation = value
     report()
+    settle()
   }
 
   override fun supportsLock(lock: OrientationLock): Promise<Boolean> = onMain {
@@ -98,7 +106,10 @@ class HybridScreenOrientation : HybridScreenOrientationSpec(), ActivityAttachmen
     return ListenerSubscription(Callback.native {
       runOnMain {
         listeners.remove(key)
-        if (listeners.isEmpty()) stopWatchingDisplay()
+        if (listeners.isEmpty()) {
+          stopWatchingDisplay()
+          main.removeCallbacks(settleCheck)
+        }
       }
       Unit
     })
@@ -109,6 +120,7 @@ class HybridScreenOrientation : HybridScreenOrientationSpec(), ActivityAttachmen
     moduleLock?.let { lock -> platformValue(lock)?.let { activity.requestedOrientation = it } }
     if (listeners.isNotEmpty()) watchLayout(activity)
     report()
+    settle()
   }
 
   override fun onActivityDetached() {}
@@ -208,12 +220,56 @@ class HybridScreenOrientation : HybridScreenOrientationSpec(), ActivityAttachmen
   private fun displayManager(): DisplayManager? =
     displayManager ?: activityOrNull()?.applicationContext?.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
 
-  /** Sends the state to every listener when it differs from the last one sent. */
-  private fun report() {
+  /** Sends the state to every listener when it differs from the last one sent, or always when [force]d. */
+  private fun report(force: Boolean = false) {
     val current = state()
-    if (current == lastReported) return
+    if (current == lastReported && !force) return
     lastReported = current
     for (listener in listeners.values.toList()) listener.callAndForget(current)
+  }
+
+  private fun settle() {
+    if (listeners.isEmpty()) return
+    settleDeadline = SystemClock.uptimeMillis() + SETTLE_TIMEOUT_MS
+    main.removeCallbacks(settleCheck)
+    main.postDelayed(settleCheck, SETTLE_INTERVAL_MS)
+  }
+
+  private fun checkSettled() {
+    if (listeners.isEmpty()) return
+    val current = state()
+    if (!isSettled(current) && SystemClock.uptimeMillis() < settleDeadline) {
+      main.postDelayed(settleCheck, SETTLE_INTERVAL_MS)
+      return
+    }
+    // Forced: while the Activity is recreated the runtime is paused, and callbacks queued
+    // then (the lock-time state) are re-posted on resume, behind newer ones. This one runs
+    // after the resume, so the last state JS receives is the current one.
+    report(force = true)
+  }
+
+  /** Whether the rotation read matches the Activity's configuration and the lock in force. */
+  private fun isSettled(current: OrientationState): Boolean {
+    val orientation = current.orientation
+    if (orientation == Orientation.UNKNOWN) return false
+    val portrait = orientation == Orientation.PORTRAITUP || orientation == Orientation.PORTRAITDOWN
+    val activity = activityOrNull() ?: return false
+    // A window in multi-window mode can be portrait on a landscape display, so only full screen is compared.
+    if (!activity.isInMultiWindowMode) {
+      when (activity.resources.configuration.orientation) {
+        Configuration.ORIENTATION_PORTRAIT -> if (!portrait) return false
+        Configuration.ORIENTATION_LANDSCAPE -> if (portrait) return false
+      }
+    }
+    return when (moduleLock) {
+      null, OrientationLock.DEFAULT, OrientationLock.ALL, OrientationLock.OTHER, OrientationLock.UNKNOWN -> true
+      OrientationLock.PORTRAIT -> portrait
+      OrientationLock.LANDSCAPE -> !portrait
+      OrientationLock.PORTRAITUP -> orientation == Orientation.PORTRAITUP
+      OrientationLock.PORTRAITDOWN -> orientation == Orientation.PORTRAITDOWN
+      OrientationLock.LANDSCAPELEFT -> orientation == Orientation.LANDSCAPELEFT
+      OrientationLock.LANDSCAPERIGHT -> orientation == Orientation.LANDSCAPERIGHT
+    }
   }
 
   private fun activityOrNull(): FragmentActivity? = try {
@@ -246,6 +302,9 @@ class HybridScreenOrientation : HybridScreenOrientationSpec(), ActivityAttachmen
     private var moduleLock: OrientationLock? = null
     /** What the Activity asked for before the first lock, restored after a JS reload. */
     private var initialRequestedOrientation: Int? = null
+    private const val SETTLE_INTERVAL_MS = 50L
+    /** A rotation animates in well under this; a lock the device can't honour stops waiting here. */
+    private const val SETTLE_TIMEOUT_MS = 3000L
 
     override fun constructor() = HybridScreenOrientation()
   }
