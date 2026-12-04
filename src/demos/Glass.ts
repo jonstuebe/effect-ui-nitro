@@ -10,7 +10,7 @@ import type { ImageSource, PixelSize } from "../effect-ui-nitro/elements/Image"
 import * as Glass from "../effect-ui-nitro/Glass"
 import * as NitroUi from "../effect-ui-nitro/NitroUi"
 
-const Effect = Schema.Literals(["regular", "clear"])
+const Effect = Schema.Literals(["regular", "clear", "none"])
 const Tint = Schema.Literals(["none", "blue", "pink"])
 
 const GlassDemoMessage = UiSchema.TaggedEnum({
@@ -34,8 +34,23 @@ const tints: Record<typeof Tint.Type, Color.Color | undefined> = {
   pink: Color.dynamic(0xff2d5566, 0xff375f66)
 }
 
-// Where the material isn't drawn, a frosted-looking plain background instead.
-const fallback = Glass.isSupported ? undefined : Color.dynamic(0xffffffcc, 0x1c1c1ecc)
+// Where the material isn't drawn, a translucent plain background in the tint's
+// hue instead: mostly opaque for regular, see-through for clear, none for none.
+// No blur: Android only blurs a view's own content (RenderEffect), not what's
+// behind it, and a backdrop blur would need a heavy dependency.
+const fallbackHues: Record<typeof Tint.Type, readonly [light: number, dark: number]> = {
+  none: [0xffffff, 0x1c1c1e],
+  blue: [0xcfe4ff, 0x0b3a66],
+  pink: [0xffd6de, 0x5c1a2b]
+}
+const fallbackAlpha: Record<typeof Effect.Type, number | undefined> = { regular: 0xcc, clear: 0x59, none: undefined }
+const fallbackBackground = (effect: typeof Effect.Type, tint: typeof Tint.Type): Color.Color | undefined => {
+  const alpha = fallbackAlpha[effect]
+  if (Glass.isSupported || alpha === undefined) return undefined
+  const [light, dark] = fallbackHues[tint]
+  // 0xRRGGBBAA, with unsigned shifts so the top byte doesn't go negative.
+  return Color.dynamic(((light << 8) | alpha) >>> 0, ((dark << 8) | alpha) >>> 0)
+}
 
 const next = <A>(all: ReadonlyArray<A>, current: A): A => all[(all.indexOf(current) + 1) % all.length]!
 
@@ -84,6 +99,7 @@ export const GlassDemo = NitroUi.component({
       const view = Glass.view(h).effect(effect).interactive(interactive)
       return tints[tint] === undefined ? view : view.tintColor(tints[tint])
     }
+    const fallback = fallbackBackground(effect, tint)
     return h.scrollView.layout({ flex: 1 }).style({ background: Color.system.groupedBackground }).children(
       h.view.layout({ padding: 20, gap: 10 }).children(
         h.text.typography({ fontSize: 15, color: Color.system.secondaryLabel }).children(
