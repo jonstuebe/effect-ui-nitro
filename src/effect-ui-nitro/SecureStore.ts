@@ -1,17 +1,19 @@
-// Encrypted key-value storage, after expo-secure-store: the Keychain on iOS,
-// AES-GCM under an Android Keystore key on Android. nitro-ui 0.3.0 has none,
-// so the native side is the app-local module in Modules/SecureStore.
+// Encrypted key-value storage, after expo-secure-store, on nitro-keychain:
+// the Keychain on iOS, AES-GCM under an Android Keystore key on Android.
+// nitro-keychain stores a username and password per service, so each key is
+// its own service (`<keychainService>:<key>`) and the value is the password.
 //
 // Components issue the `GetItem`, `SetItem` and `DeleteItem` Commands and map
 // their results with `Command.match`; NitroApp provides `layer`. Other Effects
 // can use `getItem`, `setItem` and `deleteItem` directly.
 import { Command } from "@effect/ui"
-import { SecureStore as NativeSecureStore } from "app-securestore"
 import { Effect, Layer, Schema } from "effect"
+import * as Keychain from "nitro-keychain"
 
 /**
  * What reading or writing the entry requires: nothing, biometrics, or
- * biometrics with the device passcode as a fallback (Android 11 and later).
+ * biometrics with the device passcode as a fallback (below Android 11,
+ * biometrics only).
  */
 export const AuthenticationMethod = Schema.Literals(["none", "biometry", "deviceCredentials"])
 export type AuthenticationMethod = typeof AuthenticationMethod.Type
@@ -35,7 +37,7 @@ const optionsFields = {
   requireAuthentication: Schema.optional(AuthenticationMethod),
   /** The message on the authentication prompt (its title on Android). */
   authenticationPrompt: Schema.optional(Schema.String),
-  /** iOS only. Defaults to `whenUnlocked`; an overwrite without it keeps the entry's. */
+  /** iOS only. Defaults to `whenUnlocked`, also when overwriting an entry. */
   keychainAccessible: Schema.optional(KeychainAccessible)
 }
 export const SecureStoreOptions = Schema.Struct(optionsFields)
@@ -72,10 +74,33 @@ export class SecureStoreError extends Schema.TaggedError<SecureStoreError>()("Se
  */
 export const valueBytesLimit = 2048
 
-let native: NativeSecureStore | undefined
-const getNative = () => (native ??= new NativeSecureStore())
-
 const keyPattern = /^[\w.-]+$/
+
+// nitro-keychain needs a username; every entry uses the same one.
+const username = "effect-ui-nitro"
+
+// Keys can't contain ":", so no two (service, key) pairs share a service.
+const serviceFor = (key: string, options: SecureStoreOptions) => `${options.keychainService ?? "app"}:${key}`
+
+const accessible: Record<KeychainAccessible, Keychain.ACCESSIBLE> = {
+  afterFirstUnlock: Keychain.ACCESSIBLE.AFTER_FIRST_UNLOCK,
+  afterFirstUnlockThisDeviceOnly: Keychain.ACCESSIBLE.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+  // Deprecated by Apple; nitro-keychain stores both as after-first-unlock.
+  always: Keychain.ACCESSIBLE.ALWAYS,
+  alwaysThisDeviceOnly: Keychain.ACCESSIBLE.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+  whenPasscodeSetThisDeviceOnly: Keychain.ACCESSIBLE.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY,
+  whenUnlocked: Keychain.ACCESSIBLE.WHEN_UNLOCKED,
+  whenUnlockedThisDeviceOnly: Keychain.ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY
+}
+
+// `biometry` is invalidated when the enrolled faces or fingers change, as in Expo.
+const accessControl = {
+  biometry: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET,
+  deviceCredentials: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET_OR_DEVICE_PASSCODE
+} as const
+
+const prompt = (options: SecureStoreOptions): Keychain.AuthenticationPrompt | undefined =>
+  options.authenticationPrompt === undefined ? undefined : { title: options.authenticationPrompt }
 
 // Counted by hand: Hermes may not have TextEncoder.
 const utf8Length = (value: string): number => {
@@ -97,19 +122,33 @@ const validateKey = (key: string): Effect.Effect<void, SecureStoreError> =>
       })
     )
 
-const call = <A>(run: (store: NativeSecureStore) => Promise<A>): Effect.Effect<A, SecureStoreError> =>
-  Effect.tryPromise({ try: () => run(getNative()), catch: fromNative })
+const call = <A>(run: () => Promise<A>): Effect.Effect<A, SecureStoreError> =>
+  Effect.tryPromise({ try: run, catch: fromKeychain })
 
 /** The value stored under `key`, or null when there's none. */
-export const getItem = (key: string, options: SecureStoreOptions = {}): Effect.Effect<string | null, SecureStoreError> =>
-  validateKey(key).pipe(
-    Effect.andThen(call((store) => store.getItem(key, options))),
-    Effect.map((value) => value ?? null)
+export const getItem = (key: string, options: SecureStoreOptions = {}): Effect.Effect<string | null, SecureStoreError> => {
+  const service = serviceFor(key, options)
+  return validateKey(key).pipe(
+    // No accessControl: a read uses whatever the entry was written with.
+    Effect.andThen(call(async () => {
+      try {
+        return await Keychain.getGenericPassword({ service, authenticationPrompt: prompt(options) })
+      } catch (error) {
+        // Android reports a `biometry` entry whose enrolment changed; iOS
+        // already drops it. Either way it reads as null, as in Expo.
+        if (keychainCode(error) !== Keychain.ERROR_CODE.AUTH_INVALIDATED) throw error
+        await Keychain.resetGenericPassword({ service })
+        return false
+      }
+    })),
+    Effect.map((credentials) => (credentials === false ? null : credentials.password))
   )
+}
 
 /** Stores `value` under `key`, replacing any value there. */
 export const setItem = (key: string, value: string, options: SecureStoreOptions = {}): Effect.Effect<void, SecureStoreError> => {
   const bytes = utf8Length(value)
+  const method = options.requireAuthentication ?? "none"
   return bytes > valueBytesLimit
     ? Effect.fail(
       new SecureStoreError({
@@ -117,22 +156,55 @@ export const setItem = (key: string, value: string, options: SecureStoreOptions 
         reason: `The value is ${bytes} bytes; secure storage holds at most ${valueBytesLimit}.`
       })
     )
-    : validateKey(key).pipe(Effect.andThen(call((store) => store.setItem(key, value, options))))
+    : validateKey(key).pipe(
+      Effect.andThen(assertCanAuthenticate(method)),
+      Effect.andThen(call(() =>
+        Keychain.setGenericPassword(username, value, {
+          service: serviceFor(key, options),
+          accessible: accessible[options.keychainAccessible ?? "whenUnlocked"],
+          ...(method === "none" ? {} : {
+            accessControl: accessControl[method],
+            // iOS checks this policy before writing; biometry must not accept the passcode.
+            authenticationType: method === "biometry"
+              ? Keychain.AUTHENTICATION_TYPE.BIOMETRICS
+              : Keychain.AUTHENTICATION_TYPE.DEVICE_PASSCODE_OR_BIOMETRICS,
+            authenticationPrompt: prompt(options)
+          })
+        })
+      )),
+      Effect.asVoid
+    )
 }
 
 /** Deletes the value under `key`. Deleting a missing key succeeds. */
 export const deleteItem = (key: string, options: SecureStoreOptions = {}): Effect.Effect<void, SecureStoreError> =>
-  validateKey(key).pipe(Effect.andThen(call((store) => store.deleteItem(key, options))))
+  validateKey(key).pipe(
+    Effect.andThen(call(() => Keychain.resetGenericPassword({ service: serviceFor(key, options) }))),
+    Effect.asVoid
+  )
 
-/** Whether `requireAuthentication: "biometry"` can work: biometrics are enrolled. */
-export const canUseBiometricAuthentication: Effect.Effect<boolean> = Effect.sync(() =>
-  getNative().canUseBiometricAuthentication()
+const orFalse = (run: () => Promise<boolean>): Effect.Effect<boolean> =>
+  Effect.tryPromise(run).pipe(Effect.orElseSucceed(() => false))
+
+/** Whether `requireAuthentication: "biometry"` can work: strong biometrics are enrolled. */
+export const canUseBiometricAuthentication: Effect.Effect<boolean> = orFalse(() =>
+  Keychain.getSupportedBiometryType().then((type) => type !== null)
 )
 
-/** Whether `requireAuthentication: "deviceCredentials"` can work. Always false below Android 11. */
-export const canUseDeviceCredentialsAuthentication: Effect.Effect<boolean> = Effect.sync(() =>
-  getNative().canUseDeviceCredentialsAuthentication()
+/** Whether `requireAuthentication: "deviceCredentials"` can work: the device has a passcode. */
+export const canUseDeviceCredentialsAuthentication: Effect.Effect<boolean> = orFalse(() =>
+  Keychain.isPasscodeAuthAvailable()
 )
+
+// Fails with one message on both platforms, before the package's own check.
+const assertCanAuthenticate = (method: AuthenticationMethod): Effect.Effect<void, SecureStoreError> => {
+  if (method === "none") return Effect.void
+  const [available, reason] = method === "biometry"
+    ? [canUseBiometricAuthentication, "No biometrics are set up on this device."]
+    : [canUseDeviceCredentialsAuthentication, "This device has no passcode set."]
+  return Effect.flatMap(available, (ok) =>
+    ok ? Effect.void : Effect.fail(new SecureStoreError({ code: "AuthenticationUnavailable", reason })))
+}
 
 /** Reads the value under `key`: a string, or null when there's none. */
 export class GetItem extends Command.Service<GetItem>()("effect-ui-nitro/SecureStore/GetItem", {
@@ -165,18 +237,41 @@ export class DeleteItem extends Command.Service<DeleteItem>()("effect-ui-nitro/S
 export type SecureStore = GetItem | SetItem | DeleteItem
 export const layer = Layer.mergeAll(GetItem.layer, SetItem.layer, DeleteItem.layer)
 
+const codes: Partial<Record<Keychain.ERROR_CODE, SecureStoreErrorCode>> = {
+  [Keychain.ERROR_CODE.AUTH_CANCELED]: "AuthenticationCancelled",
+  [Keychain.ERROR_CODE.PASSCODE_NOT_SET]: "AuthenticationUnavailable",
+  [Keychain.ERROR_CODE.BIOMETRIC_NOT_ENROLLED]: "AuthenticationUnavailable",
+  [Keychain.ERROR_CODE.BIOMETRIC_UNAVAILABLE]: "AuthenticationUnavailable",
+  [Keychain.ERROR_CODE.BIOMETRIC_TEMPORARILY_UNAVAILABLE]: "AuthenticationUnavailable",
+  [Keychain.ERROR_CODE.AUTH_ERROR]: "AuthenticationFailed",
+  [Keychain.ERROR_CODE.AUTH_INTERACTION_NOT_ALLOWED]: "AuthenticationFailed",
+  [Keychain.ERROR_CODE.BIOMETRIC_LOCKOUT]: "AuthenticationFailed",
+  [Keychain.ERROR_CODE.BIOMETRIC_LOCKOUT_PERMANENT]: "AuthenticationFailed",
+  [Keychain.ERROR_CODE.BIOMETRIC_TIMEOUT]: "AuthenticationFailed",
+  [Keychain.ERROR_CODE.BIOMETRIC_VENDOR_ERROR]: "AuthenticationFailed"
+}
+
 /**
- * The native modules start each message with a bracketed code. Nitro
- * prefixes it with the method (`SecureStore.getItem(...): `) on iOS, and on
- * Android it's the exception's whole description, class name and stack
- * trace included.
+ * nitro-keychain rejects with a `KeychainError` whose `code` it parsed from
+ * the native message's `[E_...]` prefix, on iOS and Android alike. Anything
+ * else, including a code with no counterpart here, is `Failed`, with the
+ * package's code kept in the reason.
  */
-const fromNative = (error: unknown): SecureStoreError => {
+const fromKeychain = (error: unknown): SecureStoreError => {
+  const raw = keychainCode(error)
   const message = error instanceof Error ? error.message : String(error)
-  const firstLine = message.split("\n")[0]!
-    .replace(/^SecureStore\.\w+\(\.\.\.\):\s*/, "")
-    .replace(/^[\w.$]+(Exception|Error):\s*/, "")
-  const match = /^\[(\w+)\]\s*(.*)$/.exec(firstLine)
-  const code = match && Schema.is(SecureStoreErrorCode)(match[1]) ? match[1] : "Failed"
-  return new SecureStoreError({ code, reason: match ? match[2]! : firstLine })
+  const code = raw === undefined ? undefined : codes[raw]
+  return new SecureStoreError({
+    code: code ?? "Failed",
+    reason: code === undefined && raw !== undefined ? `[${raw}] ${message}` : message
+  })
+}
+
+const knownCodes = new Set<string>(Object.values(Keychain.ERROR_CODE))
+
+// Read off the object rather than by `instanceof`, which an Error subclass
+// may not survive in every bundle.
+const keychainCode = (error: unknown): Keychain.ERROR_CODE | undefined => {
+  const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined
+  return typeof code === "string" && knownCodes.has(code) ? (code as Keychain.ERROR_CODE) : undefined
 }

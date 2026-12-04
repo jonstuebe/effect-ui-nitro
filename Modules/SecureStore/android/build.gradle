@@ -1,5 +1,0 @@
-// Applied to the Nitro UI runtime library, which compiles this module's Kotlin.
-dependencies {
-  // BiometricPrompt, which unlocks the Keystore key of an entry that requires authentication.
-  implementation "androidx.biometric:biometric:1.1.0"
-}
