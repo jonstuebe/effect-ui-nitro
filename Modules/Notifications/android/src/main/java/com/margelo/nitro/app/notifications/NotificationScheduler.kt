@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.core.app.AlarmManagerCompat
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
@@ -23,6 +24,7 @@ import java.util.UUID
  * receiver posts it (and re-arms a daily one).
  */
 internal object NotificationScheduler {
+  private const val TAG = "Notifications"
   const val DEFAULT_CHANNEL = "default"
   const val ACTION_FIRE = "app.notifications.FIRE"
   const val ACTION_RESPONSE = "app.notifications.RESPONSE"
@@ -66,7 +68,12 @@ internal object NotificationScheduler {
   fun fire(context: Context, identifier: String) {
     val store = NotificationStore(context)
     val entry = store.get(identifier) ?: return
-    deliver(context, entry.request)
+    try {
+      deliver(context, entry.request)
+    } catch (error: RuntimeException) {
+      // A receiver that throws kills the process; drop this one and still re-arm.
+      Log.e(TAG, "Couldn't post scheduled notification $identifier", error)
+    }
     val trigger = entry.request.trigger
     if (trigger?.type == TriggerType.DAILY) {
       val next = nextDaily(trigger)
@@ -113,7 +120,7 @@ internal object NotificationScheduler {
     if (!foreground || presentation.show) {
       ensureDefaultChannel(context)
       val builder = NotificationCompat.Builder(context, request.channelId ?: DEFAULT_CHANNEL)
-        .setSmallIcon(context.applicationInfo.icon)
+        .setSmallIcon(NotificationIcon.resolve(context))
         .setContentTitle(content.title)
         .setContentText(content.body)
         .setAutoCancel(true)

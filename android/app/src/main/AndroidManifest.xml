@@ -35,6 +35,15 @@
       <action android:name="android.intent.action.SENDTO" />
       <data android:scheme="mailto" />
     </intent>
+    <!-- MailComposer: which of those apps also take attachments (SEND), to send them only to mail apps. -->
+    <intent>
+      <action android:name="android.intent.action.SEND" />
+      <data android:mimeType="*/*" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.SEND_MULTIPLE" />
+      <data android:mimeType="*/*" />
+    </intent>
     <!-- SMS: whether any app handles smsto:, which Android 11+ hides without this. -->
     <intent>
       <action android:name="android.intent.action.SENDTO" />

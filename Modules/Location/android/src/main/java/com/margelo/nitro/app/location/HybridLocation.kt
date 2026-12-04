@@ -52,9 +52,9 @@ class HybridLocation : HybridLocationSpec() {
       }
       ensureAuthorized()
       val manager = manager
-      val provider = provider(manager, accuracy)
+      val providers = oneShotProviders(manager, accuracy)
       val promise = Promise<LocationObject>()
-      val cancellation = CancellationSignal()
+      var cancellation: CancellationSignal? = null
       var finished = false
       val finish = { result: Result<LocationObject> ->
         if (!finished) {
@@ -64,18 +64,43 @@ class HybridLocation : HybridLocationSpec() {
       }
       val timeout = timeoutMs?.let {
         Runnable {
-          cancellation.cancel()
+          cancellation?.cancel()
           finish(Result.failure(LocationException(LocationException.Code.TIMEOUT, "No fix arrived within ${it.toLong()} ms.")))
         }.also { runnable -> mainHandler.postDelayed(runnable, it.toLong()) }
       }
-      // The compat call gives up after 30 seconds by itself, with null.
-      LocationManagerCompat.getCurrentLocation(manager, provider, cancellation, ContextCompat.getMainExecutor(context)) { location ->
-        timeout?.let(mainHandler::removeCallbacks)
-        finish(
-          if (location != null) Result.success(location.toLocationObject())
-          else Result.failure(LocationException(LocationException.Code.UNAVAILABLE, "The device couldn't work out where it is."))
-        )
+      val deadline = timeoutMs?.let { System.currentTimeMillis() + it.toLong() }
+      // Each provider in turn until one has a fix. With a fallback left, a
+      // provider gets half the time remaining so the fallback can still run.
+      fun attempt(index: Int) {
+        if (finished) return
+        val provider = providers[index]
+        val isLast = index == providers.lastIndex
+        val remaining = deadline?.let { maxOf(it - System.currentTimeMillis(), 1L) } ?: MAX_ONE_SHOT_MS
+        val duration = minOf(MAX_ONE_SHOT_MS, if (isLast) remaining else maxOf(remaining / 2, 1L))
+        val signal = CancellationSignal().also { cancellation = it }
+        val onResult = { location: Location? ->
+          if (!finished) {
+            when {
+              location != null -> {
+                timeout?.let(mainHandler::removeCallbacks)
+                finish(Result.success(location.toLocationObject()))
+              }
+              !isLast -> attempt(index + 1)
+              else -> {
+                timeout?.let(mainHandler::removeCallbacks)
+                finish(Result.failure(LocationException(LocationException.Code.UNAVAILABLE, "The device couldn't work out where it is.")))
+              }
+            }
+          }
+        }
+        try {
+          requestOneFix(manager, provider, accuracy, duration, signal, onResult)
+        } catch (error: SecurityException) {
+          timeout?.let(mainHandler::removeCallbacks)
+          finish(Result.failure(permissionDenied(error)))
+        }
       }
+      attempt(0)
       promise
     } catch (error: LocationException) {
       Promise.rejected(error)
@@ -243,6 +268,52 @@ class HybridLocation : HybridLocationSpec() {
     }
   }
 
+  /**
+   * One fix at the accuracy asked for. From Android 12 the framework takes a
+   * LocationRequest, so the fused provider turns GPS on for high accuracy;
+   * LocationManagerCompat.getCurrentLocation takes none and always asks for
+   * balanced power. Before Android 12 the provider itself sets the accuracy.
+   */
+  private fun requestOneFix(
+    manager: LocationManager,
+    provider: String,
+    accuracy: LocationAccuracy,
+    durationMs: Long,
+    cancellation: CancellationSignal,
+    onResult: (Location?) -> Unit
+  ) {
+    val executor = ContextCompat.getMainExecutor(context)
+    if (Build.VERSION.SDK_INT >= 31) {
+      val request = LocationRequestCompat.Builder(0)
+        .setQuality(accuracy.quality)
+        .setDurationMillis(durationMs)
+        .build()
+        .toLocationRequest()
+      manager.getCurrentLocation(provider, request, cancellation, executor) { onResult(it) }
+    } else {
+      // The compat call gives up after 30 seconds by itself, with null.
+      LocationManagerCompat.getCurrentLocation(manager, provider, cancellation, executor) { onResult(it) }
+    }
+  }
+
+  /**
+   * The provider [provider] picks, then the other enabled ones it may fall
+   * back to: GPS (with fine access) and the network provider. A low-power
+   * request falls back to GPS only once the cheaper providers gave up.
+   */
+  private fun oneShotProviders(manager: LocationManager, accuracy: LocationAccuracy): List<String> {
+    val first = provider(manager, accuracy)
+    val enabled = { provider: String -> LocationManagerCompat.hasProvider(manager, provider) && manager.isProviderEnabled(provider) }
+    val fallbacks = buildList {
+      if (enabled(LocationManager.NETWORK_PROVIDER)) add(LocationManager.NETWORK_PROVIDER)
+      if (isGranted(Manifest.permission.ACCESS_FINE_LOCATION) && enabled(LocationManager.GPS_PROVIDER)) {
+        if (accuracy.quality == LocationRequestCompat.QUALITY_HIGH_ACCURACY) add(0, LocationManager.GPS_PROVIDER)
+        else add(LocationManager.GPS_PROVIDER)
+      }
+    }
+    return (listOf(first) + fallbacks).distinct()
+  }
+
   /** The newest fix any provider has, without asking for a new one. */
   private fun lastKnownLocation(manager: LocationManager): Location? =
     manager.getProviders(true)
@@ -263,6 +334,9 @@ class HybridLocation : HybridLocationSpec() {
     override fun constructor() = HybridLocation()
 
     private const val MAX_ADDRESSES = 5
+
+    // Android caps a current-location request at 30 seconds.
+    private const val MAX_ONE_SHOT_MS = 30_000L
   }
 }
 
