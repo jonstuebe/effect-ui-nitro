@@ -13,7 +13,6 @@
         "app-camera": "workspace:*",
         "app-clipboard": "workspace:*",
         "app-filesystem": "workspace:*",
-        "app-haptics": "workspace:*",
         "app-imagepicker": "workspace:*",
         "app-keepawake": "workspace:*",
         "app-location": "workspace:*",
@@ -41,6 +40,7 @@
         "nitro-ui-cli": "0.3.0",
         "nitro-ui-core": "0.3.0",
         "nitro-ui-glass": "0.3.0",
+        "nitro-ui-haptics": "0.1.1",
         "nitro-ui-navigation": "0.3.0",
         "nitro-ui-renderer": "0.3.0",
         "react": "19.3.0",
@@ -99,14 +99,6 @@
     },
     "Modules/FileSystem": {
       "name": "app-filesystem",
-      "version": "0.0.0",
-      "dependencies": {
-        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-        "nitro-ui-renderer": "0.3.0",
-      },
-    },
-    "Modules/Haptics": {
-      "name": "app-haptics",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -454,8 +446,6 @@
 
     "app-filesystem": ["app-filesystem@workspace:Modules/FileSystem"],
 
-    "app-haptics": ["app-haptics@workspace:Modules/Haptics"],
-
     "app-imagepicker": ["app-imagepicker@workspace:Modules/ImagePicker"],
 
     "app-keepawake": ["app-keepawake@workspace:Modules/KeepAwake"],
@@ -617,6 +607,8 @@
     "nitro-ui-dev": ["nitro-ui-dev@0.3.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" } }, "sha512-3v9IN/LWSaH8tEHW6t8ZCEQ0s60fK4UJ8AAOral8qlKy5QQGOtgKg8ttpiCwZgCokkJe8HHoZij8mYvTzmYfVw=="],
 
     "nitro-ui-glass": ["nitro-ui-glass@0.3.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-renderer": "0.3.0", "react": "19.3.0" } }, "sha512-Ij62lR6GtXrqHVT3txuNzCSTqG3gkQf/yvtVBofotXgVV0F9TPx07O0AfNWxdnDGGcbaLxz99O+htgS9bIlaAQ=="],
+
+    "nitro-ui-haptics": ["nitro-ui-haptics@0.1.1", "", { "peerDependencies": { "nitro-core": ">=1.0.0-alpha.0 <2.0.0" } }, "sha512-Gy4bcmI1ZtMbPyceIIYdIxpSMscXLllBJ01FNkP9I6Eqxw24+NN9TDQzzBW1Owmd8Wk5/0Dav0Myg6Ib/uiLZg=="],
 
     "nitro-ui-harness": ["nitro-ui-harness@0.3.0", "", { "dependencies": { "nitro-networking": "0.3.0", "nitro-ui-bundler": "0.3.0", "nitro-ui-core": "0.3.0", "nitro-ui-dev": "0.3.0", "nitro-ui-renderer": "0.3.0", "nitro-ui-runtime": "0.3.0", "react": "19.3.0", "rolldown": "1.3.4", "zod": "4.6.7" } }, "sha512-+WS9DAqtsZhyh3p+SYyp21icM98AjmI5/tLPqBsJeA1GoryVQ+R+ZwwRH3re1EiN1xXrNyPc4amgMX1iIIgPbg=="],
 
