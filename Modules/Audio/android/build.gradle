@@ -1,4 +1,0 @@
-// Media3 ExoPlayer, for playback. Applied to nitro-ui's runtime library.
-dependencies {
-  implementation "androidx.media3:media3-exoplayer:1.5.1"
-}
