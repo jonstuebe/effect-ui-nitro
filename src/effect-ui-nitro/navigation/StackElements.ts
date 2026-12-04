@@ -71,6 +71,13 @@ export interface ScreenOptions extends
   /** Shows the title as an iOS large title. Defaults to false. */
   readonly largeTitle?: boolean
   /**
+   * iOS: lays the content out under the navigation bar and home indicator
+   * instead of inside the safe area. For a screen filled by a scroll view:
+   * its automatic content insets keep it clear of the bars, it scrolls under
+   * them, and a large title follows it. Defaults to false; Android ignores it.
+   */
+  readonly contentUnderBars?: boolean
+  /**
    * The screen's own background, behind the safe-area padding too. A sheet
    * needs one: on iOS 26 see-through sheet content shows the system glass.
    */

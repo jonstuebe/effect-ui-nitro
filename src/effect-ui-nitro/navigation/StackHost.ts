@@ -11,6 +11,7 @@
 // another (replace) or removes several (pop to root) would start a second
 // transition inside the first, and the first transition's `didShow` would
 // then report a pop that never happened.
+import { Platform } from "nitro-ui-core"
 import type { ListenerSubscription } from "nitro-ui-renderer"
 import { processColor, viewPropsSetters } from "nitro-ui-renderer"
 import type { ViewController } from "nitro-ui-renderer/hybrids"
@@ -68,12 +69,20 @@ const inTree = (node: NitroNode): boolean => {
 // sizes. Its content stays clear of the bars by the safe area, unless a
 // navigator lives in it: a nested tab bar or stack lays itself out under
 // the bars and home indicator, so insetting it too squeezes it (iOS) or
-// leaves a gap below it (Android).
+// leaves a gap below it (Android). With `contentUnderBars` (iOS) a scroll
+// view's own content insets keep it clear of the bars, so padding the top
+// and bottom too would count the safe area twice.
 const noInsets = { top: 0, bottom: 0, left: 0, right: 0 }
-const sizeScreen = (screen: Native.NavigationScreen, prev: unknown, hostsNavigator: boolean) => {
+const sizeScreen = (
+  screen: Native.NavigationScreen,
+  prev: unknown,
+  hostsNavigator: boolean,
+  underBars: boolean
+) => {
   const view = screen.viewController.view
   const { width, height } = view.getFrame()
-  const insets = hostsNavigator ? noInsets : view.safeAreaInsets
+  const safeArea = view.safeAreaInsets
+  const insets = hostsNavigator ? noInsets : underBars ? { ...safeArea, top: 0, bottom: 0 } : safeArea
   const layout = {
     position: "absolute",
     top: 0,
@@ -125,6 +134,9 @@ const reconcile = (state: StackState, wanted: ReadonlyArray<NitroNode>) => {
   // More than one push in a render animates each; the model normally pushes one.
   for (const node of pushes) insertBefore(node, undefined)
 }
+
+const underBars = (options: ScreenOptions | undefined): boolean =>
+  Platform.OS === "ios" && options?.contentUnderBars === true
 
 const disposeStack = (node: NitroNode) => {
   const state = stackStates.get(node)
@@ -225,9 +237,10 @@ registerElement(screenTag, {
     screen.headerShown = true
     screen.presentation = "card"
     const node = new NitroNode(tag, screen)
-    let layout = sizeScreen(screen, undefined, false)
+    let layout = sizeScreen(screen, undefined, false, false)
     const resize = () => {
-      layout = sizeScreen(screen, layout, (screenStates.get(node)?.navigators ?? 0) > 0)
+      const state = screenStates.get(node)
+      layout = sizeScreen(screen, layout, (state?.navigators ?? 0) > 0, underBars(state?.options))
       context.requestLayout()
     }
     const subscriptions = [
@@ -275,6 +288,7 @@ registerElement(screenTag, {
       screen.setBackgroundColor(next.background === undefined ? undefined : processColor(next.background))
     }
     if (next.sharedElementId !== old.sharedElementId) screen.sharedElementId = next.sharedElementId
+    if (underBars(next) !== underBars(old)) state.resize()
     // Compared by value: a view builds a new array each render.
     const detents = Sheet.libraryDetents(next.sheetAllowedDetents)
     if (!Sheet.sameDetents(detents, screen.sheetAllowedDetents)) {
