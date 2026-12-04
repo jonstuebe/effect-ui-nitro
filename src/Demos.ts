@@ -82,7 +82,7 @@ const demos: { readonly [K in DemoId]: Demo } = {
   camera: { title: "Camera", detail: "Live preview, flip, flash, zoom and a picture", presentation: "card" },
   imagePicker: { title: "Image Picker", detail: "Pick photos and videos, or take a photo", presentation: "card" },
   mediaLibrary: { title: "Media Library", detail: "Save, list and album photos and videos", presentation: "card" },
-  audio: { title: "Audio", detail: "Play a URL or a file, record, audio mode", presentation: "card" },
+  audio: { title: "Audio", detail: "nitro-audio-api: play a URL, record, tones", presentation: "card" },
   video: { title: "Video", detail: "Play, pause, mute, loop, fit and seek a stream", presentation: "card" },
   location: { title: "Location", detail: "Position, watching, heading and geocoding", presentation: "card" },
   notifications: { title: "Notifications", detail: "Schedule, cancel and tap local notifications", presentation: "card" },
