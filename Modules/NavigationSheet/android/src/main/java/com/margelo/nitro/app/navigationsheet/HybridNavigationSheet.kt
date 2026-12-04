@@ -2,6 +2,8 @@ package com.margelo.nitro.app.navigationsheet
 
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
+import android.view.Window
 import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
@@ -17,6 +19,7 @@ import com.margelo.nitro.core.callOnUI
 import com.margelo.nitro.renderer.HybridViewController
 import com.margelo.nitro.renderer.HybridViewControllerSpec
 import java.lang.ref.WeakReference
+import kotlin.math.abs
 import kotlin.math.min
 
 /**
@@ -38,6 +41,12 @@ class HybridNavigationSheet : HybridNavigationSheetSpec() {
   private var undimmed = false
   private var dragging = false
   private var restingIndex = -1
+
+  // A swipe down on a sheet that can't move lower; see watchSwipes.
+  private var swipeStartX = 0f
+  private var swipeStartY = 0f
+  private var swipeCandidate = false
+  private var swipeDragged = false
 
   // The stack opens the sheet with its screen's fragment added a moment later, and again
   // after the Activity is recreated (a dark mode switch), so the screen's view joining a
@@ -180,6 +189,7 @@ class HybridNavigationSheet : HybridNavigationSheetSpec() {
           if (hooked.get() !== dialog) return
           if (state == BottomSheetBehavior.STATE_DRAGGING) {
             dragging = true
+            swipeDragged = true
             return
           }
           val index = indexOf(state) ?: return
@@ -205,6 +215,7 @@ class HybridNavigationSheet : HybridNavigationSheetSpec() {
           onDismissAttempt?.callOnUI()
         }
       }.also { dialog.onBackPressedDispatcher.addCallback(fragment, it) }
+    watchSwipes(dialog, behavior)
     val outside = dialog.findViewById<View>(com.google.android.material.R.id.touch_outside) ?: return
     // Material's own listener cancels a cancelable dialog; this does the same and reports the rest.
     outside.setOnClickListener {
@@ -222,6 +233,66 @@ class HybridNavigationSheet : HybridNavigationSheetSpec() {
       copy.recycle()
       true
     }
+  }
+
+  /**
+   * Material's drag helper only takes a drag that moves the sheet, and a sheet that can't
+   * close (so isn't hideable) can't move below its lowest detent, so a swipe down there never
+   * reaches the BottomSheetCallback. The dialog window sees every touch first, so a downward
+   * swipe that started on the sheet, didn't scroll content and never dragged it counts here.
+   */
+  private fun watchSwipes(dialog: BottomSheetDialog, behavior: BottomSheetBehavior<*>) {
+    val window = dialog.window ?: return
+    val original = window.callback ?: return
+    val slop = android.view.ViewConfiguration.get(dialog.context).scaledTouchSlop
+    window.callback =
+      object : Window.Callback by original {
+        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+          track(dialog, behavior, event, slop)
+          return original.dispatchTouchEvent(event)
+        }
+      }
+  }
+
+  private fun track(dialog: BottomSheetDialog, behavior: BottomSheetBehavior<*>, event: MotionEvent, slop: Int) {
+    if (hooked.get() !== dialog) return
+    when (event.actionMasked) {
+      MotionEvent.ACTION_DOWN -> {
+        swipeStartX = event.rawX
+        swipeStartY = event.rawY
+        swipeDragged = false
+        val sheetView = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+        swipeCandidate =
+          configuration?.dismissible == false &&
+          restingIndex == 0 &&
+          sheetView != null &&
+          contains(sheetView, event.rawX, event.rawY) &&
+          !scrollsUpUnder(sheetView, event.rawX, event.rawY)
+      }
+      MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> swipeCandidate = false
+      MotionEvent.ACTION_UP -> {
+        val dy = event.rawY - swipeStartY
+        val dx = event.rawX - swipeStartX
+        val settled = behavior.state != BottomSheetBehavior.STATE_DRAGGING && behavior.state != BottomSheetBehavior.STATE_SETTLING
+        // A drag that did move the sheet is reported when it settles, in onStateChanged.
+        if (swipeCandidate && !swipeDragged && settled && dy > slop * 2 && dy > abs(dx)) onDismissAttempt?.callOnUI()
+        swipeCandidate = false
+      }
+    }
+  }
+
+  private fun contains(view: View, x: Float, y: Float): Boolean {
+    val origin = IntArray(2)
+    view.getLocationOnScreen(origin)
+    return x >= origin[0] && x < origin[0] + view.width && y >= origin[1] && y < origin[1] + view.height
+  }
+
+  /** Whether a view under the point can scroll back up, so a swipe down there is a scroll. */
+  private fun scrollsUpUnder(view: View, x: Float, y: Float): Boolean {
+    if (view.visibility != View.VISIBLE || !contains(view, x, y)) return false
+    if (view.canScrollVertically(-1)) return true
+    val group = view as? ViewGroup ?: return false
+    return (0 until group.childCount).any { scrollsUpUnder(group.getChildAt(it), x, y) }
   }
 
   private fun updateDim(dialog: BottomSheetDialog, index: Int) {

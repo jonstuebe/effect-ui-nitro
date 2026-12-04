@@ -8,6 +8,9 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Display
 import android.view.Surface
+import android.view.View
+import android.view.ViewTreeObserver
+import java.lang.ref.WeakReference
 import androidx.fragment.app.FragmentActivity
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
@@ -32,6 +35,11 @@ class HybridScreenOrientation : HybridScreenOrientationSpec(), ActivityAttachmen
   private val listeners = mutableMapOf<Any, Callback<(OrientationState) -> Unit>>()
   private var lastReported: OrientationState? = null
   private var displayManager: DisplayManager? = null
+
+  // The Activity's window lays out once its new configuration is in force, so a lock that
+  // turns the screen (a recreated Activity) and a 180° turn are both read again then.
+  private var laidOut = WeakReference<View>(null)
+  private val layoutListener = ViewTreeObserver.OnGlobalLayoutListener { report() }
 
   private val displayListener = object : DisplayManager.DisplayListener {
     override fun onDisplayAdded(displayId: Int) {}
@@ -99,6 +107,7 @@ class HybridScreenOrientation : HybridScreenOrientationSpec(), ActivityAttachmen
   override fun onActivityAttached(activity: FragmentActivity) {
     // The requested orientation belongs to the Activity record, but set it again in case a new one starts without it.
     moduleLock?.let { lock -> platformValue(lock)?.let { activity.requestedOrientation = it } }
+    if (listeners.isNotEmpty()) watchLayout(activity)
     report()
   }
 
@@ -146,8 +155,16 @@ class HybridScreenOrientation : HybridScreenOrientationSpec(), ActivityAttachmen
     return OrientationState(currentOrientation(), lock)
   }
 
+  @Suppress("DEPRECATION")
   private fun currentOrientation(): Orientation {
-    val display = displayManager()?.getDisplay(Display.DEFAULT_DISPLAY) ?: return Orientation.UNKNOWN
+    // The Activity's display reports the rotation the Activity is laid out in. The plain
+    // display's rotation lags it while a lock turns the screen (Android rotates the app
+    // first, then the display), which left the reported orientation stale.
+    val activity = activityOrNull()
+    val display = (if (Build.VERSION.SDK_INT >= 30) activity?.display else null)
+      ?: activity?.windowManager?.defaultDisplay
+      ?: displayManager()?.getDisplay(Display.DEFAULT_DISPLAY)
+      ?: return Orientation.UNKNOWN
     // The mode's physical size is in the display's natural orientation: portrait on phones, landscape on some tablets.
     val mode = display.mode
     val naturalPortrait = mode.physicalHeight >= mode.physicalWidth
@@ -160,7 +177,22 @@ class HybridScreenOrientation : HybridScreenOrientationSpec(), ActivityAttachmen
     }
   }
 
+  private fun watchLayout(activity: FragmentActivity) {
+    // The decor's observer is swapped when it attaches, so the decor is kept, not the observer.
+    val decor = activity.window.decorView
+    if (laidOut.get() === decor) return
+    unwatchLayout()
+    decor.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
+    laidOut = WeakReference(decor)
+  }
+
+  private fun unwatchLayout() {
+    laidOut.get()?.viewTreeObserver?.takeIf { it.isAlive }?.removeOnGlobalLayoutListener(layoutListener)
+    laidOut = WeakReference(null)
+  }
+
   private fun startWatchingDisplay() {
+    activityOrNull()?.let { watchLayout(it) }
     if (displayManager != null) return
     val manager = displayManager() ?: return
     manager.registerDisplayListener(displayListener, main)
@@ -168,6 +200,7 @@ class HybridScreenOrientation : HybridScreenOrientationSpec(), ActivityAttachmen
   }
 
   private fun stopWatchingDisplay() {
+    unwatchLayout()
     displayManager?.unregisterDisplayListener(displayListener)
     displayManager = null
   }
