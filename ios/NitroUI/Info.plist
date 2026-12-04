@@ -32,7 +32,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>The Location demo shows where you are, and the Permissions demo asks for your location to show how the prompt works.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>The Permissions demo asks for the microphone to show how the prompt works.</string>
+	<string>The Audio demo records a short clip from the microphone, and the Permissions demo shows how the prompt works.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Read air pressure from the barometer.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

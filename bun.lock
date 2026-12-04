@@ -7,7 +7,6 @@
       "dependencies": {
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@main",
         "app-applifecycle": "workspace:*",
-        "app-audio": "workspace:*",
         "app-biometrics": "workspace:*",
         "app-bluetooth": "workspace:*",
         "app-calendar": "workspace:*",
@@ -35,6 +34,7 @@
         "app-trackingtransparency": "workspace:*",
         "app-video": "workspace:*",
         "effect": "^4.1.4",
+        "nitro-audio-api": "^1.0.0-alpha",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-keychain": "0.1.0",
         "nitro-sqlite": "11.0.0-alpha.1",
@@ -53,13 +53,6 @@
     },
     "Modules/AppLifecycle": {
       "name": "app-applifecycle",
-      "version": "0.0.0",
-      "dependencies": {
-        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-      },
-    },
-    "Modules/Audio": {
-      "name": "app-audio",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -436,8 +429,6 @@
 
     "app-applifecycle": ["app-applifecycle@workspace:Modules/AppLifecycle"],
 
-    "app-audio": ["app-audio@workspace:Modules/Audio"],
-
     "app-biometrics": ["app-biometrics@workspace:Modules/Biometrics"],
 
     "app-bluetooth": ["app-bluetooth@workspace:Modules/Bluetooth"],
@@ -585,6 +576,8 @@
     "nanoid": ["nanoid@3.3.20", "", { "bin": { "nanoid": "bin/nanoid.cjs" } }, "sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ=="],
 
     "napi-windows-process-start-time": ["napi-windows-process-start-time@0.1.0", "", { "os": "win32", "cpu": [ "x64", "arm64", ] }, "sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw=="],
+
+    "nitro-audio-api": ["nitro-audio-api@1.0.0-alpha", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" }, "peerDependencies": { "react": "*" } }, "sha512-tHuuFM8ktW+uMMwZfYvjBmA1IhTjCK8WKwG6NUQAqUfow/G7kJeTJJ8/37odmB8F5EcZAme8C84QW07Z4F5I9w=="],
 
     "nitro-core": ["nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8", "", {}, "sha512-9qahcBuzPx+yhhtL4whV798AQ3XtaI5aFUPGE59dNHIT6UDHxGb2jq1BhVNPIGP8wFKd724nIL8KW5fAmWb/jA=="],
 
