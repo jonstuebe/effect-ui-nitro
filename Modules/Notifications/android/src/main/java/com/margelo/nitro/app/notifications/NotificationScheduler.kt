@@ -189,7 +189,8 @@ internal object NotificationScheduler {
       // The children alert; updating the summary stays quiet.
       .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
       .setOnlyAlertOnce(true)
-      .setAutoCancel(true)
+      // No auto-cancel: cancelling a summary cancels all its children, and a
+      // tap opens only the newest one. [tapped] removes that one instead.
       .setContentIntent(latest.notification.contentIntent)
       .build()
     manager.notify(SUMMARY_TAG, SUMMARY_ID, summary)
@@ -253,9 +254,17 @@ internal object NotificationScheduler {
       PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 
-  /** [response], and updates the summary now that the tapped one is gone. */
+  /**
+   * [response], and removes the tapped notification. A tap on the summary
+   * carries the newest one's intent but cancels nothing, so this cancels
+   * that one, leaving the others as iOS does, and rebuilds the summary.
+   */
   fun tapped(context: Context, intent: Intent?): NotificationResponse? =
-    response(intent)?.also { refreshSummary(context, it.notification.identifier) }
+    response(intent)?.also {
+      val identifier = it.notification.identifier
+      NotificationManagerCompat.from(context).cancel(identifier, 0)
+      refreshSummary(context, identifier)
+    }
 
   /** The tap's intent as a response, or null for any other intent. */
   fun response(intent: Intent?): NotificationResponse? {

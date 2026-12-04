@@ -19,6 +19,9 @@
       "appDelegateSubscribers": [
         "NotificationsAppDelegateSubscriber"
       ]
+    },
+    "android": {
+      "activityInitializer": "com.margelo.nitro.app.notifications.NotificationLaunch"
     }
   }
 }
