@@ -3,6 +3,7 @@ package com.margelo.nitro.app.notifications
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 
 /**
  * Declared in the app's AndroidManifest.xml. Receives this module's alarms,
@@ -10,11 +11,16 @@ import android.content.Intent
  */
 class NotificationReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    when (intent.action) {
-      NotificationScheduler.ACTION_FIRE ->
-        intent.data?.schemeSpecificPart?.let { NotificationScheduler.fire(context, it) }
-      Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED ->
-        NotificationScheduler.rearmAll(context)
+    // An exception here kills the app's process, so log it and drop the broadcast.
+    try {
+      when (intent.action) {
+        NotificationScheduler.ACTION_FIRE ->
+          intent.data?.schemeSpecificPart?.let { NotificationScheduler.fire(context, it) }
+        Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED ->
+          NotificationScheduler.rearmAll(context)
+      }
+    } catch (error: Exception) {
+      Log.e("Notifications", "Couldn't handle ${intent.action}", error)
     }
   }
 }
