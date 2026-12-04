@@ -21,6 +21,52 @@ bun install
 bun run nitro-ui ios --device <simulator UDID> --release
 ```
 
+## Module lifecycle hooks
+
+A module installs with `bun add` (or a folder in `Modules/`) and `bun install`, with no edits to `ios/NitroUI/AppDelegate.swift`, `SceneDelegate.swift` or `Info.plist`. It's the iOS side of nitro-ui's Android `nitroUI.android.activityInitializer`, after Expo's `ExpoAppDelegateSubscriber`, and a prototype of what nitro-ui could build in.
+
+`Modules/AppLifecycle` has three Swift targets. `NitroLifecycleHooks` defines the protocols `NitroAppDelegateSubscriber` and `NitroSceneDelegateSubscriber`, whose methods are all optional. `NitroLifecycle` has the forwarding delegates `NitroLifecycleAppDelegate` and `NitroLifecycleSceneDelegate`, which the app's `AppDelegate` and `SceneDelegate` subclass. `AppLifecycle` is a small HybridObject that lists the subscribers for JavaScript (Nitrogen won't generate a module without one). Each UIKit call goes to every subscriber, then to nitro-ui's own delegate. A module declares its subscribers, and the Info.plist keys it needs, in its `package.json`:
+
+```json
+"dependencies": { "app-applifecycle": "workspace:*" },
+"nitroUI": {
+  "ios": {
+    "appDelegateSubscribers": ["ScreenOrientationAppDelegateSubscriber"],
+    "sceneDelegateSubscribers": ["ScreenOrientationSceneDelegateSubscriber"],
+    "infoPlist": { "UISupportedInterfaceOrientations~iphone": ["UIInterfaceOrientationPortrait"] }
+  }
+}
+```
+
+Each name is a public Swift class in the module that conforms to the protocol and has a public `init()`. `swiftModule` defaults to the module's `nitro.json` `apple.moduleName`, the module to import. The module's `Package.swift` depends on `.package(path: "../app-applifecycle")` and adds `.product(name: "NitroLifecycleHooks", package: "app-applifecycle")` to its Swift target. `NitroLifecycleHooks` is plain Swift with no C++ interop on purpose: a Nitro module that imports another Nitro module's Swift target sees both modules' generated `margelo.nitro` C++ types and fails to compile.
+
+```swift
+public import NitroLifecycleHooks
+public import UIKit
+
+public final class ScreenOrientationSceneDelegateSubscriber: NitroSceneDelegateSubscriber {
+  public init() {}
+  public func supportedInterfaceOrientations(for windowScene: UIWindowScene) -> UIInterfaceOrientationMask? {
+    ScreenOrientationDelegate.lockMask
+  }
+}
+```
+
+`bun install` runs `bun run prepare:native`: `nitro-ui prepare`, then `scripts/nitro-hooks.ts`, which reads `nitroUI.ios` from the same packages `nitro-ui prepare` links (the app's dependencies with a `nitro.json`, and `app.json`'s `modules`) and:
+
+- writes `ios/NitroUI/NitroUILifecycleSubscribers.generated.swift`, the imports and the subscriber lists, sorted by package name, then in each package's order. The app target compiles every file in `ios/NitroUI`, and the forwarding delegates find the generated class by name, so neither delegate lists anything. The file is committed, so a dependency that starts hooking the app shows in review; don't edit it.
+- adds each `infoPlist` key the app's `Info.plist` lacks, appends missing items to an array that's there, and adds missing keys to a dictionary that's there. It never changes a value; a different one is kept and printed as a note. It edits with `plutil`, which rewrites the file with sorted keys.
+
+Running it again changes nothing. `bun run hooks:check` changes nothing and exits 1 when the generated file or the Info.plist is out of date.
+
+How several subscribers' answers combine, in the generated order:
+
+- `willFinishLaunching`, `didFinishLaunching`: `false` if any subscriber returns `false` (nitro-ui's answer counts too).
+- `open url`, `continue userActivity`: `true` if any subscriber returns `true`. Only the subscriber that handles the activity should call `restorationHandler`.
+- `supportedInterfaceOrientations`, app and scene: the first non-nil answer wins; with none, the Info.plist's set, which is what UIKit uses when no delegate answers.
+
+NitroUI apps use scenes, so UIKit doesn't call the app delegate's lifecycle methods; the app subscribers' `applicationDidBecomeActive`, `WillResignActive`, `DidEnterBackground` and `WillEnterForeground` come from the `UIApplication` notifications instead, once for the app as a whole. URLs and user activities come to the scene: a URL that launches the app is in `willConnectTo`'s `connectionOptions.urlContexts`, and later ones arrive in `openURLContexts`. On Android, a module's Kotlin compiles into nitro-ui's runtime library rather than its own Gradle library, so a module can't ship an `AndroidManifest.xml` to merge yet; its manifest entries stay in `android/app/src/main/AndroidManifest.xml`.
+
 ## Dark mode
 
 nitro-ui colors are fixed RGBA values, so `src/effect-ui-nitro/Color.ts` adds colors that follow light and dark mode, the way CSS `light-dark()` does on the web:
@@ -294,7 +340,7 @@ ClickedRemind: ($) =>
 subscriptions: () => [Notifications.onResponse((response) => Message.Tapped({ data: response.notification.content.data }))]
 ```
 
-In the foreground both platforms keep a notification quiet until `SetForegroundPresentation` says to show it (iOS's `willPresent`; Android doesn't post it). `onReceived` hears it while the app is open on iOS, and whenever the process is alive on Android. A tap that launches the app comes before any subscriber, so read it with `GetLastResponse`. On iOS that needs the module's delegate installed before launch ends, the one line `NotificationsDelegate.install()` in `ios/NitroUI/AppDelegate.swift` (without it, everything but that launch tap still works). Android needs no Activity code: a tap opens the app's Activity with its own action, read from the launch intent and from `onNewIntent`; `AndroidManifest.xml` declares the alarm/boot receiver, `RECEIVE_BOOT_COMPLETED` and `SCHEDULE_EXACT_ALARM` (Android 14 doesn't grant that by default, and alarms may then come a little late). The badge count is iOS only and fails on Android, which has none; a notification's `badge` is the number launchers that show one use. Channels are Android only and do nothing on iOS, as in Expo; posts go to a `default` channel of high importance unless they name one, and a missing one fails. Android uses the app icon as the small icon. Remote push isn't here: it needs an APNs key or certificate and the Push Notifications entitlement on iOS, a Firebase project with `google-services.json` and `firebase-messaging` on Android, then token Commands and the remote-notification delegate methods. Categories and action buttons, attachments, time-sensitive interruption levels, weekly/yearly and repeating-interval triggers aren't ported. `src/demos/Notifications.ts` schedules each trigger, lists and cancels, toggles foreground display, shows taps, and fails on a past date (and, on Android, on the badge and a missing channel).
+In the foreground both platforms keep a notification quiet until `SetForegroundPresentation` says to show it (iOS's `willPresent`; Android doesn't post it). `onReceived` hears it while the app is open on iOS, and whenever the process is alive on Android. A tap that launches the app comes before any subscriber, so read it with `GetLastResponse`. On iOS that needs the module's delegate installed before launch ends, which its app delegate subscriber `NotificationsAppDelegateSubscriber` does in `didFinishLaunching` (see [Module lifecycle hooks](#module-lifecycle-hooks)); without it, everything but that launch tap still works. Android needs no Activity code: a tap opens the app's Activity with its own action, read from the launch intent and from `onNewIntent`; `AndroidManifest.xml` declares the alarm/boot receiver, `RECEIVE_BOOT_COMPLETED` and `SCHEDULE_EXACT_ALARM` (Android 14 doesn't grant that by default, and alarms may then come a little late). The badge count is iOS only and fails on Android, which has none; a notification's `badge` is the number launchers that show one use. Channels are Android only and do nothing on iOS, as in Expo; posts go to a `default` channel of high importance unless they name one, and a missing one fails. Android uses the app icon as the small icon. Remote push isn't here: it needs an APNs key or certificate and the Push Notifications entitlement on iOS, a Firebase project with `google-services.json` and `firebase-messaging` on Android, then token Commands and the remote-notification delegate methods. Categories and action buttons, attachments, time-sensitive interruption levels, weekly/yearly and repeating-interval triggers aren't ported. `src/demos/Notifications.ts` schedules each trigger, lists and cancels, toggles foreground display, shows taps, and fails on a past date (and, on Android, on the badge and a missing channel).
 
 ## Liquid Glass
 
@@ -350,7 +396,7 @@ $.run(ScreenOrientation.Lock.make({ lock: "landscape" }).pipe(Command.match({ on
 
 A lock fails with `InvalidLock` for `"other"` and `"unknown"` (they only read back), `UnsupportedLock` when the device or the app's settings can't honour it, and `ScreenOrientationFailed` otherwise. The same actions are plain Effects (`lock`, `unlock`, `getState`, `supportsLock`). The window size isn't duplicated here: `NitroEnvironment.onWindowSize` already follows a rotation.
 
-On iOS, nitro-ui owns the view controllers, so the lock is the mask the app's own delegates return: `SceneDelegate.supportedInterfaceOrientations(for:)` (iOS 27, where the app delegate's method is deprecated) and `AppDelegate.application(_:supportedInterfaceOrientationsFor:)` (earlier) both return `ScreenOrientationDelegate.supportedInterfaceOrientations`. A lock then calls `setNeedsUpdateOfSupportedInterfaceOrientations()` and `UIWindowScene.requestGeometryUpdate`, which turns the screen when the current orientation isn't allowed, and fails with a clear error when neither hook is there. A lock is narrowed to the Info.plist's `UISupportedInterfaceOrientations`: the iPhone list here has no upside down, so `portrait` means portrait up and `portraitDown` is unsupported. An iPad app that can multitask (no `UIRequiresFullScreen`) has its locks ignored by iPadOS, so there only `default` and `all` are supported. The orientation is `effectiveGeometry.interfaceOrientation`, watched with KVO and `UIDevice.orientationDidChangeNotification`.
+On iOS, nitro-ui owns the view controllers, so the lock is the mask the app's delegates return: the module's scene delegate subscriber answers `supportedInterfaceOrientations(for:)` (iOS 27, where the app delegate's method is deprecated) and its app delegate subscriber `application(_:supportedInterfaceOrientationsFor:)` (earlier), both with the lock, and with nothing when unlocked (see [Module lifecycle hooks](#module-lifecycle-hooks)). The module's package.json adds `UISupportedInterfaceOrientations~iphone` and `~ipad` to the Info.plist with UIKit's defaults, so the set a lock is narrowed to is written down. A lock then calls `setNeedsUpdateOfSupportedInterfaceOrientations()` and `UIWindowScene.requestGeometryUpdate`, which turns the screen when the current orientation isn't allowed, and fails with a clear error when neither hook is there. A lock is narrowed to the Info.plist's supported orientations: the iPhone list here has no upside down, so `portrait` means portrait up and `portraitDown` is unsupported. An iPad app that can multitask (no `UIRequiresFullScreen`) has its locks ignored by iPadOS, so there only `default` and `all` are supported. The orientation is `effectiveGeometry.interfaceOrientation`, watched with KVO and `UIDevice.orientationDidChangeNotification`.
 
 On Android a lock is `Activity.requestedOrientation` (Expo's mapping: `landscapeRight` is `SCREEN_ORIENTATION_LANDSCAPE`) and the orientation is the display's rotation, read on every change through a `DisplayListener`. The manifest doesn't declare `configChanges`, so a rotation recreates `MainActivity`; `NitroActivity` keeps the JS runtime in a retained ViewModel, so Effect UI state survives, and the module sets its lock again on the new Activity. Android 16 ignores orientation locks on screens 600dp and wider for apps targeting it, so there only `default` and `all` are supported. On both platforms the lock is per process, outlives the screen that set it, and is lifted by a JS reload. `src/demos/ScreenOrientation.ts` shows the live orientation, lock and window size, locks and unlocks, lists the supported locks, and fails on `portraitDown` (iPhone) and `"other"`.
 ## Splash screen
