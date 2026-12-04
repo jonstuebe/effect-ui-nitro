@@ -226,8 +226,9 @@ export const Demos = NitroUi.component({
       screen: (screen, route) =>
         Route.match(route, {
           Index: () =>
-            screen.options({ title: "Demos", largeTitle: true }).children(
-              // Scrolls: the list outgrows one screen as demos are added.
+            screen.options({ title: "Demos", largeTitle: true, contentUnderBars: true }).children(
+              // Scrolls: the list outgrows one screen as demos are added. It
+              // runs under the bars; its automatic content insets keep rows clear.
               h.scrollView.layout({ flex: 1 }).style({ background: Color.system.groupedBackground }).children(
                 h.view.layout({ marginTop: 12, gap: 1 }).style({ background: Color.system.separator }).children(
                   order.map((id) => Row(h, demos[id], DemosMessage.Opened({ id })))
