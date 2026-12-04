@@ -9,12 +9,42 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>The Bluetooth demo scans for nearby Bluetooth devices, connects to one and reads its services.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_nitroui._tcp</string>
 	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>The Calendar demo lists your calendars and creates, changes and deletes sample events.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>The Calendar demo lists your calendars and creates, changes and deletes sample events.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>The Calendar demo adds sample events to your calendar.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>The Camera demo shows a live preview and takes pictures, and the Permissions demo asks for the camera to show how the prompt works.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock values kept in secure storage, and sign in with Face ID in the Biometrics demo.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Find NitroUI dev servers on your network.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>The Permissions demo asks for background location to show how the prompt works.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>The Location demo shows where you are, and the Permissions demo asks for your location to show how the prompt works.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The Permissions demo asks for the microphone to show how the prompt works.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Read air pressure from the barometer.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>The Permissions demo asks to add photos to show how the prompt works.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>The Permissions demo asks for your photo library to show how the prompt works.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>The Reminders demo lists your reminder lists and creates, completes, changes and deletes sample reminders.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>The Reminders demo lists your reminder lists and creates, completes, changes and deletes sample reminders.</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>The Tracking Transparency demo asks to read the advertising identifier, to show how the prompt works.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -32,38 +62,21 @@
 			</array>
 		</dict>
 	</dict>
-	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>The Bluetooth demo scans for nearby Bluetooth devices, connects to one and reads its services.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>The Camera demo shows a live preview and takes pictures, and the Permissions demo asks for the camera to show how the prompt works.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>The Permissions demo asks for the microphone to show how the prompt works.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>The Permissions demo asks for your photo library to show how the prompt works.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>The Permissions demo asks to add photos to show how the prompt works.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>The Location demo shows where you are, and the Permissions demo asks for your location to show how the prompt works.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>The Permissions demo asks for background location to show how the prompt works.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
-	<key>NSFaceIDUsageDescription</key>
-	<string>Unlock values kept in secure storage, and sign in with Face ID in the Biometrics demo.</string>
-	<key>NSMotionUsageDescription</key>
-	<string>Read air pressure from the barometer.</string>
-	<key>NSUserTrackingUsageDescription</key>
-	<string>The Tracking Transparency demo asks to read the advertising identifier, to show how the prompt works.</string>
-	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>The Calendar demo lists your calendars and creates, changes and deletes sample events.</string>
-	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
-	<string>The Calendar demo adds sample events to your calendar.</string>
-	<key>NSCalendarsUsageDescription</key>
-	<string>The Calendar demo lists your calendars and creates, changes and deletes sample events.</string>
-	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>The Reminders demo lists your reminder lists and creates, completes, changes and deletes sample reminders.</string>
-	<key>NSRemindersUsageDescription</key>
-	<string>The Reminders demo lists your reminder lists and creates, completes, changes and deletes sample reminders.</string>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~iphone</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 </dict>
