@@ -1,59 +1,29 @@
 package com.margelo.nitro.app.notifications
 
 import android.content.Context
-import android.content.Intent
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.util.Consumer
-import androidx.fragment.app.FragmentActivity
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
 import com.margelo.nitro.core.resolved
-import com.margelo.nitro.renderer.ActivityAttachment
 import com.margelo.nitro.renderer.AndroidHost
 
 /**
  * Local notifications: NotificationManager posts, AlarmManager schedules
  * (see [NotificationScheduler]). Calls arrive on the main Looper.
  *
- * A tap opens the app's Activity with the notification in its intent: the
- * launch intent when it starts the app, `onNewIntent` when it's running.
- * Both are read here, so the app's Activity needs no code.
+ * A tap opens the app's Activity with the notification in its intent.
+ * [NotificationLaunch] reads those intents from the Activity's onCreate on,
+ * so a tap that launched the app is kept until JavaScript asks for it, and
+ * the app's Activity needs no code.
  */
-class HybridNotifications : HybridNotificationsSpec(), ActivityAttachment {
+class HybridNotifications : HybridNotificationsSpec() {
   // Read lazily: AndroidHost.context throws until the Activity attaches.
   private val context: Context get() = AndroidHost.context.applicationContext
-  private var attached: FragmentActivity? = null
-  private val onNewIntent = Consumer<Intent> { intent -> NotificationScheduler.tapped(context, intent)?.let(NotificationEvents::emitResponse) }
 
   init {
     // JavaScript makes one of these per runtime; listeners from a previous one are stale.
     NotificationEvents.removeAllListeners()
-    AndroidHost.register(this)
-    try {
-      onActivityAttached(AndroidHost.activity)
-    } catch (_: IllegalStateException) {
-      // Not attached yet; AndroidHost calls onActivityAttached when it is.
-    }
-  }
-
-  override fun onActivityAttached(activity: FragmentActivity) {
-    if (attached === activity) return
-    attached?.removeOnNewIntentListener(onNewIntent)
-    attached = activity
-    activity.addOnNewIntentListener(onNewIntent)
-    // The tap that launched the app. Clear the action so it's reported once.
-    NotificationScheduler.tapped(activity.applicationContext, activity.intent)?.let {
-      activity.intent.action = Intent.ACTION_MAIN
-      NotificationEvents.emitResponse(it)
-    }
-    // A force stop clears alarms without telling us; put them back.
-    NotificationScheduler.rearmAll(activity.applicationContext)
-  }
-
-  override fun onActivityDetached() {
-    attached?.removeOnNewIntentListener(onNewIntent)
-    attached = null
   }
 
   override fun scheduleNotification(request: NotificationRequest): Promise<String> = attempt {

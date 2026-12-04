@@ -357,10 +357,9 @@ export type Commands =
   | GetChannels
 
 /**
- * The live notifications Commands, on the native module. Building it
- * creates the native module, so on Android it starts watching for taps
- * (and re-arms scheduled alarms) as the app starts, not when a screen first
- * asks.
+ * The live notifications Commands, on the native module, which building it
+ * creates. Taps don't wait for it: on Android the module reads them from the
+ * Activity's creation on, before JavaScript runs.
  */
 export const layer = Layer.mergeAll(
   Schedule.layer,
