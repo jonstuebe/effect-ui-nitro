@@ -10,7 +10,31 @@
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
   },
   "dependencies": {
+    "app-applifecycle": "workspace:*",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "nitro-ui-renderer": "0.3.0"
+  },
+  "nitroUI": {
+    "ios": {
+      "appDelegateSubscribers": [
+        "ScreenOrientationAppDelegateSubscriber"
+      ],
+      "sceneDelegateSubscribers": [
+        "ScreenOrientationSceneDelegateSubscriber"
+      ],
+      "infoPlist": {
+        "UISupportedInterfaceOrientations~iphone": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ],
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      }
+    }
   }
 }

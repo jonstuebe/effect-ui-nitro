@@ -2,12 +2,11 @@ internal import Foundation
 internal import NitroModules
 internal import UserNotifications
 
-/// Installs this module's `UNUserNotificationCenterDelegate`. Call it from
-/// the app delegate's `didFinishLaunching`, before `super`: iOS hands the
-/// tap that launched the app to the delegate set by then, and JavaScript
-/// only creates `HybridNotifications` later. Without it, the module installs
-/// the delegate itself when JavaScript first uses it, and only that launch
-/// tap is missed.
+/// Installs this module's `UNUserNotificationCenterDelegate`.
+/// `NotificationsAppDelegateSubscriber` calls it in `didFinishLaunching`,
+/// before NitroUI runs JavaScript: iOS hands the tap that launched the app
+/// to the delegate set by then. Otherwise the module installs the delegate
+/// when JavaScript first uses it, and only that launch tap is missed.
 public enum NotificationsDelegate {
   public static func install() {
     CenterDelegate.shared.install()

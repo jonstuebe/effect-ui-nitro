@@ -6,6 +6,7 @@
       "name": "effectuinitro",
       "dependencies": {
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@main",
+        "app-applifecycle": "workspace:*",
         "app-audio": "workspace:*",
         "app-biometrics": "workspace:*",
         "app-bluetooth": "workspace:*",
@@ -48,6 +49,13 @@
       "devDependencies": {
         "@types/react": "19.3.0",
         "typescript": "7.0.2",
+      },
+    },
+    "Modules/AppLifecycle": {
+      "name": "app-applifecycle",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
       },
     },
     "Modules/Audio": {
@@ -165,6 +173,7 @@
       "name": "app-notifications",
       "version": "0.0.0",
       "dependencies": {
+        "app-applifecycle": "workspace:*",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-ui-renderer": "0.3.0",
       },
@@ -196,6 +205,7 @@
       "name": "app-screenorientation",
       "version": "0.0.0",
       "dependencies": {
+        "app-applifecycle": "workspace:*",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-ui-renderer": "0.3.0",
       },
@@ -423,6 +433,8 @@
     "ansi-regex": ["ansi-regex@6.6.0", "", {}, "sha512-XZ5apbzreCbXSKwPjJstu8R0zOi247w3XYwWxtwBXgpZrCyc1Ka7p9/xY0A9/diMewmHbEKz+FIraWaEWjlN5g=="],
 
     "ansi-styles": ["ansi-styles@6.2.3", "", {}, "sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg=="],
+
+    "app-applifecycle": ["app-applifecycle@workspace:Modules/AppLifecycle"],
 
     "app-audio": ["app-audio@workspace:Modules/Audio"],
 

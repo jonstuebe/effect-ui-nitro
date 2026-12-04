@@ -1,23 +1,13 @@
 internal import Foundation
 public import UIKit
 
-/// The orientations UIKit may turn the app to, for the app's own delegates to
-/// return. nitro-ui owns the view controllers, so the lock can't live in a
-/// `supportedInterfaceOrientations` override; the scene and app delegates in
-/// `ios/` are the hooks UIKit asks instead, and they forward here:
+/// The orientation lock that UIKit reads. nitro-ui owns the view controllers,
+/// so the lock can't live in a `supportedInterfaceOrientations` override;
+/// UIKit asks the app delegate (before iOS 27) and the scene delegate (iOS 27
+/// and later) instead, and this module's subscribers answer there with
+/// `lockMask`. See ScreenOrientationSubscribers.swift.
 ///
-/// ```swift
-/// // SceneDelegate, iOS 27 and later
-/// func supportedInterfaceOrientations(for windowScene: UIWindowScene) -> UIInterfaceOrientationMask {
-///   ScreenOrientationDelegate.supportedInterfaceOrientations
-/// }
-/// // AppDelegate, before iOS 27
-/// func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-///   ScreenOrientationDelegate.supportedInterfaceOrientations
-/// }
-/// ```
-///
-/// Without a lock this is the Info.plist's set, what UIKit uses when neither hook exists.
+/// Without a lock `supportedInterfaceOrientations` is the Info.plist's set, what UIKit uses when nobody answers.
 /// Main thread only, where UIKit asks and the module locks.
 public enum ScreenOrientationDelegate {
   public static var supportedInterfaceOrientations: UIInterfaceOrientationMask {
