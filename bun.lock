@@ -25,7 +25,6 @@
         "app-permissions": "workspace:*",
         "app-reminders": "workspace:*",
         "app-screenorientation": "workspace:*",
-        "app-securestore": "workspace:*",
         "app-sensors": "workspace:*",
         "app-sharesheet": "workspace:*",
         "app-sms": "workspace:*",
@@ -37,6 +36,7 @@
         "app-video": "workspace:*",
         "effect": "^4.1.4",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-keychain": "0.1.0",
         "nitro-sqlite": "11.0.0-alpha.1",
         "nitro-ui-cli": "0.3.0",
         "nitro-ui-core": "0.3.0",
@@ -202,14 +202,6 @@
     },
     "Modules/ScreenOrientation": {
       "name": "app-screenorientation",
-      "version": "0.0.0",
-      "dependencies": {
-        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-        "nitro-ui-renderer": "0.3.0",
-      },
-    },
-    "Modules/SecureStore": {
-      "name": "app-securestore",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -478,8 +470,6 @@
 
     "app-screenorientation": ["app-screenorientation@workspace:Modules/ScreenOrientation"],
 
-    "app-securestore": ["app-securestore@workspace:Modules/SecureStore"],
-
     "app-sensors": ["app-sensors@workspace:Modules/Sensors"],
 
     "app-sharesheet": ["app-sharesheet@workspace:Modules/ShareSheet"],
@@ -603,6 +593,8 @@
     "nitro-hermes-linux-x64": ["nitro-hermes-linux-x64@0.0.0-g26fbb82fad39d9d06901adb1d6d630dacc84c877.b3bb940fc2ef06cd7", "", { "os": "linux", "cpu": "x64" }, "sha512-e/b8Cg4tb66oOKm3JEseHkF8ELI1MLBvX0enTHyTNFO1Hd879hhHmlLgV5UBd958ZwlNfFQ1Wr0kUJ78p4Vd0Q=="],
 
     "nitro-hermes-windows64": ["nitro-hermes-windows64@0.0.0-g26fbb82fad39d9d06901adb1d6d630dacc84c877.b3bb940fc2ef06cd7", "", { "os": "win32", "cpu": "x64" }, "sha512-cUx2bJ+AeRmqxtcVounaWB2mx6WTte0+s9DaoNQtUb4soJJtZfhG1XWv2j9Ke/eh4uN7ad+cSe4WO9hRa7RtsA=="],
+
+    "nitro-keychain": ["nitro-keychain@0.1.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" } }, "sha512-noRNBirkPFjgP0xlKpdDIV3mprrCBYBeef+gC10QvNwCQ9SHN0dDTM47BTBzPq6xTsPi6k5OaKTkv5K9WF82/Q=="],
 
     "nitro-networking": ["nitro-networking@0.3.0", "", { "dependencies": { "event-target-shim": "5.0.1", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "web-streams-polyfill": "4.2.0" } }, "sha512-sdSaHV0ey6v80WbwilxNxSdt5YtLErzzInOTjvyA0c5SXU2JJ7aG5oqTiYkz1xoDNZhxYpfYwW1RoH1jSxmVyQ=="],
 

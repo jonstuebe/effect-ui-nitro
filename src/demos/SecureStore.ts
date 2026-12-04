@@ -1,6 +1,6 @@
 // Secure storage as Commands: each tap issues GetItem, SetItem or DeleteItem,
 // and the result comes back as a message the screen prints. The native side
-// is Modules/SecureStore.
+// is nitro-keychain.
 import { Command, UiSchema } from "@effect/ui"
 import { Effect, Schema } from "effect"
 import * as Color from "../effect-ui-nitro/Color"
